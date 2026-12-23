@@ -97,7 +97,7 @@
             </div>
 
             <div>
-              <label class="block text-sm font-bold text-gray-700 mb-1">اختاري اليوم</label>
+              <label class="block text-sm font-bold text-gray-700 mb-1">اختاري اليوم من النتيجة</label>
               <input type="date" id="bookingDate" required
                 class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
             </div>
@@ -111,7 +111,7 @@
               <p id="timeError" class="text-xs text-red-500 mt-1 hidden">من فضلك اختاري ميعاد متاح.</p>
             </div>
 
-            <button type="submit" class="w-full btn-pink text-white font-bold py-3 rounded-xl transition">
+            <button type="submit" id="submitBookingBtn" class="w-full btn-pink text-white font-bold py-3 rounded-xl transition">
               تأكيد الحجز الآن ✨
             </button>
           </form>
@@ -150,7 +150,7 @@
             إدارة الخدمات
           </button>
           <button id="subTabTimes" onclick="switchAdminSubTab('times')" class="px-4 py-2 rounded-xl text-sm font-bold bg-white text-pink-700 border border-pink-200">
-            المواعيد المتاحة
+            المواعيد والأيام
           </button>
         </div>
 
@@ -218,10 +218,29 @@
         </div>
       </div>
 
-      <!-- Time Slots Management Sub-tab -->
+      <!-- Time Slots & Days Off Management Sub-tab -->
       <div id="adminTimesPanel" class="hidden space-y-6">
+        <!-- Days Off (Calendar picker) -->
         <div class="card rounded-3xl p-6">
-          <h3 class="text-lg font-extrabold text-pink-700 mb-4">⏰ إضافة ميعاد جديد</h3>
+          <h3 class="text-lg font-extrabold text-pink-700 mb-4">📆 إغلاق يوم كامل من النتيجة (إجازة / محجوز)</h3>
+          <form id="dayOffForm" class="flex flex-wrap gap-3 items-end">
+            <div class="flex-1 min-w-[180px]">
+              <label class="block text-sm font-bold text-gray-700 mb-1">اختاري اليوم من النتيجة</label>
+              <input type="date" id="newDayOff" required
+                class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
+            </div>
+            <button type="submit" class="btn-pink text-white font-bold px-6 py-2.5 rounded-xl">
+              إغلاق اليوم
+            </button>
+          </form>
+          <div id="daysOffList" class="flex flex-wrap gap-2 mt-4">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+
+        <!-- Time Slots -->
+        <div class="card rounded-3xl p-6">
+          <h3 class="text-lg font-extrabold text-pink-700 mb-4">⏰ إضافة ميعاد (ساعة) جديدة</h3>
           <form id="timeSlotForm" class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-[180px]">
               <label class="block text-sm font-bold text-gray-700 mb-1">الميعاد</label>
@@ -291,6 +310,13 @@
     function saveTimeSlots(slots) {
       localStorage.setItem('jojo_time_slots', JSON.stringify(slots));
     }
+    function getDaysOff() {
+      const data = localStorage.getItem('jojo_days_off');
+      return data ? JSON.parse(data) : [];
+    }
+    function saveDaysOff(days) {
+      localStorage.setItem('jojo_days_off', JSON.stringify(days));
+    }
     function getBookings() {
       const data = localStorage.getItem('jojo_bookings');
       return data ? JSON.parse(data) : [];
@@ -329,6 +355,7 @@
         renderAdminBookings();
         renderAdminServices();
         renderAdminTimes();
+        renderDaysOff();
       } else {
         renderTimeSlots();
       }
@@ -376,11 +403,25 @@
       const dateInput = document.getElementById('bookingDate').value;
       const container = document.getElementById('timeSlotsContainer');
       const selectedInput = document.getElementById('selectedTime');
+      const submitBtn = document.getElementById('submitBookingBtn');
+      const daysOff = getDaysOff();
+
+      selectedInput.value = '';
+
+      if (daysOff.includes(dateInput)) {
+        container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">عفواً، الصالون مغلق أو محجوز بالكامل في هذا اليوم. من فضلك اختاري يوماً آخر.</p>`;
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        return;
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
       const activeSlots = getTimeSlots().filter(s => s.active);
       const bookings = getBookings().filter(b => b.date === dateInput && b.status !== 'cancelled');
       const bookedTimes = bookings.map(b => b.time);
 
-      selectedInput.value = '';
       if (activeSlots.length === 0) {
         container.innerHTML = `<p class="col-span-full text-xs text-gray-400">لا توجد مواعيد متاحة حالياً.</p>`;
         return;
@@ -404,6 +445,45 @@
       });
       btn.classList.remove('bg-white', 'text-pink-700', 'border-pink-200');
       btn.classList.add('bg-pink-500', 'text-white', 'border-pink-500');
+    }
+
+    // ---------- Admin Days Off Management ----------
+    function renderDaysOff() {
+      const days = getDaysOff().sort();
+      const container = document.getElementById('daysOffList');
+      if (days.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400">لا توجد أيام مغلقة حالياً.</p>`;
+        return;
+      }
+      container.innerHTML = days.map(day => `
+        <div class="inline-flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold">
+          <span>📅 ${day}</span>
+          <button onclick="removeDayOff('${day}')" class="bg-red-500 hover:bg-red-600 text-white px-2 py-0.5 rounded-lg text-[11px]">فتح</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('dayOffForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const day = document.getElementById('newDayOff').value;
+      if (!day) return;
+      const days = getDaysOff();
+      if (days.includes(day)) {
+        alert('اليوم ده مغلق بالفعل!');
+        return;
+      }
+      days.push(day);
+      saveDaysOff(days);
+      this.reset();
+      renderDaysOff();
+      renderTimeSlots();
+    });
+
+    function removeDayOff(day) {
+      const days = getDaysOff().filter(d => d !== day);
+      saveDaysOff(days);
+      renderDaysOff();
+      renderTimeSlots();
     }
 
     // ---------- Admin Time Slots Management ----------
@@ -624,6 +704,7 @@
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('bookingDate').value = today;
     document.getElementById('bookingDate').min = today;
+    document.getElementById('newDayOff').min = today;
     document.getElementById('bookingDate').addEventListener('change', renderTimeSlots);
 
     renderPublicServices();
