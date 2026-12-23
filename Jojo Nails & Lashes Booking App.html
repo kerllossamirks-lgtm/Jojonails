@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jojo Nails & Lashes | حجز المواعيد</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        arabic: ['Cairo', 'sans-serif'],
+                        brand: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        blush: {
+                            50: '#fff5f8',
+                            100: '#ffe4ec',
+                            200: '#ffc9db',
+                            300: '#ff9ec0',
+                            400: '#ff649c',
+                            500: '#ec3377',
+                            600: '#d11c5e',
+                        },
+                        rosegold: {
+                            light: '#f5d0c5',
+                            DEFAULT: '#d49a89',
+                            dark: '#b07261',
+                        },
+                        magenta: {
+                            DEFAULT: '#9d174d',
+                            dark: '#701a3c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #fff5f8 0%, #ffeef4 50%, #fdf2f8 100%);
+            min-height: 100vh;
+        }
+        /* Smooth custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fff5f8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffc9db;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff9ec0;
+        }
+        /* Subtle sparkle animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 201, 219, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+    <!-- Header Section -->
+    <header class="relative overflow-hidden bg-gradient-to-l from-pink-500 via-rose-400 to-pink-600 text-white shadow-lg">
+        <!-- Decorative Background Circles -->
+        <div class="absolute -top-12 -right-12 w-48 h-48 bg-white/10 rounded-full blur-xl"></div>
+        <div class="absolute -bottom-16 -left-10 w-64 h-64 bg-rosegold-light/20 rounded-full blur-2xl"></div>
+        
+        <div class="max-w-5xl mx-auto px-4 py-7 sm:py-9 relative z-10 text-center">
+            <!-- Crown Icon -->
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 shadow-inner mb-3 animate-float">
+                <i data-lucide="crown" class="w-8 h-8 text-yellow-200 fill-yellow-200/30"></i>
+            </div>
+            
+            <!-- Brand Name -->
+            <h1 class="font-brand text-3xl sm:text-5xl font-bold tracking-wide drop-shadow-sm flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 sm:w-7 sm:h-7 text-pink-100"></i>
+                <span>Jojo Nails &amp; Lashes</span>
+                <i data-lucide="sparkles" class="w-5 h-5 sm:w-7 sm:h-7 text-pink-100"></i>
+            </h1>
+            
+            <!-- Tagline -->
+            <p class="mt-2 text-pink-50 text-sm sm:text-base font-medium italic tracking-wide opacity-95">
+                "Life is not perfect, but your nails &amp; lashes can be."
+            </p>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-5xl mx-auto px-4 -mt-6 relative z-20">
+        <div class="glass-card rounded-2xl p-1.5 shadow-md flex gap-2 max-w-md mx-auto">
+            <button id="tab-booking" onclick="switchTab('booking')" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 bg-gradient-to-l from-pink-500 to-rose-500 text-white shadow-sm">
+                <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+                <span>حجز موعد</span>
+            </button>
+            <button id="tab-admin" onclick="switchTab('admin')" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 text-slate-600 hover:bg-pink-50">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                <span>لوحة التحكم - المواعيد</span>
+                <span id="admin-badge" class="bg-pink-100 text-pink-600 text-xs px-2 py-0.5 rounded-full font-extrabold">0</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl mx-auto px-4 mt-8">
+
+        <!-- VIEW 1: INTERACTIVE BOOKING FORM -->
+        <section id="view-booking" class="space-y-6 transition-opacity duration-300">
+            
+            <!-- Step 1: Service Selection -->
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm">
+                <div class="flex items-center gap-3 mb-5">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-full bg-pink-100 text-pink-600 font-bold text-sm">1</span>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">اختاري الخدمة المطلوبة</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">أسعار تقديرية شاملة العناية الكاملة واللمسة النهائية</p>
+                    </div>
+                </div>
+
+                <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Services will be injected by JS -->
+                </div>
+            </div>
+
+            <!-- Step 2: Date & Time Slots -->
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm">
+                <div class="flex items-center gap-3 mb-5">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-full bg-pink-100 text-pink-600 font-bold text-sm">2</span>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">اختاري اليوم والميعاد المناسب</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">المواعيد المحجوزة تظهر غير متاحة تلقائياً لمنع أي تداخل</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                    <!-- Date Picker -->
+                    <div class="bg-pink-50/70 rounded-2xl p-4 border border-pink-100">
+                        <label for="booking-date" class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-4 h-4 text-pink-500"></i>
+                            <span>التاريخ</span>
+                        </label>
+                        <input type="date" id="booking-date" onchange="renderTimeSlots()" class="w-full px-4 py-3 rounded-xl border border-pink-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-pink-400 transition">
+                        <div class="mt-3 flex flex-wrap gap-2 text-xs text-slate-500">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white border border-pink-300"></span> متاح</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> اختيارك</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span> محجوز</span>
+                        </div>
+                    </div>
+
+                    <!-- Time Slots Grid -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-pink-500"></i>
+                            <span>المواعيد المتاحة لهذا اليوم</span>
+                        </label>
+                        <div id="time-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                            <!-- Time slots injected by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Client Details -->
+            <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm">
+                <div class="flex items-center gap-3 mb-5">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-full bg-pink-100 text-pink-600 font-bold text-sm">3</span>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">بياناتك لتأكيد الحجز</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">سيتم تأكيد الموعد مباشرة وتجهيز رسالة واتساب</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="client-name" class="block text-sm font-bold text-slate-700 mb-1.5">الاسم <span class="text-pink-500">*</span></label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-pink-400 absolute right-3.5 top-3.5"></i>
+                            <input type="text" id="client-name" required placeholder="مثال: سارة أحمد" class="w-full pr-10 pl-4 py-3 rounded-xl border border-pink-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="client-phone" class="block text-sm font-bold text-slate-700 mb-1.5">رقم الموبايل / واتساب <span class="text-pink-500">*</span></label>
+                        <div class="relative">
+                            <i data-lucide="phone" class="w-4 h-4 text-pink-400 absolute right-3.5 top-3.5"></i>
+                            <input type="tel" id="client-phone" required placeholder="01012345678" class="w-full pr-10 pl-4 py-3 rounded-xl border border-pink-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 transition text-left" dir="ltr">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label for="client-notes" class="block text-sm font-bold text-slate-700 mb-1.5">ملاحظات إضافية (اختياري)</label>
+                    <textarea id="client-notes" rows="2" placeholder="مثلاً: لون الجيل بوليش المفضل، أو طلب رسمة معينة..." class="w-full px-4 py-3 rounded-xl border border-pink-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 transition resize-none"></textarea>
+                </div>
+
+                <!-- Summary Bar & Submit -->
+                <div class="bg-gradient-to-l from-pink-50 to-rose-50 rounded-2xl p-4 border border-pink-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div id="booking-summary-preview" class="text-sm text-slate-600 text-center sm:text-right">
+                        <span class="font-semibold text-pink-600">اختاري الخدمة والميعاد</span> لإتمام الحجز
+                    </div>
+                    <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-l from-pink-500 via-rose-500 to-pink-600 hover:from-pink-600 hover:to-rose-600 text-white font-bold shadow-md hover:shadow-lg transform active:scale-95 transition flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <span>تأكيد الحجز</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- VIEW 2: ADMIN DASHBOARD -->
+        <section id="view-admin" class="hidden space-y-6 transition-opacity duration-300">
+            
+            <!-- Admin Sub-Tabs -->
+            <div class="flex flex-wrap gap-2 bg-white/70 p-1.5 rounded-2xl border border-pink-100 max-w-sm">
+                <button id="admin-subtab-bookings" onclick="switchAdminSubTab('bookings')" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-pink-500 text-white shadow-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                    <span>المواعيد</span>
+                </button>
+                <button id="admin-subtab-services" onclick="switchAdminSubTab('services')" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-pink-50 flex items-center justify-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>إدارة الخدمات</span>
+                </button>
+            </div>
+
+            <!-- SUB-VIEW 2A: BOOKINGS -->
+            <div id="admin-panel-bookings" class="space-y-6">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <p class="text-xs font-semibold text-slate-500">الحجوزات القادمة</p>
+                        <h3 id="stat-upcoming" class="text-2xl font-extrabold text-slate-800">0</h3>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-5 flex items-center gap-4 shadow-sm">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">المواعيد المتاحة اليوم</p>
+                        <h3 id="stat-available" class="text-2xl font-extrabold text-slate-800">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bookings List -->
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">جدول الحجوزات والمواعيد</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">يمكنك تأكيد المواعيد، إنهاؤها، أو إلغاؤها لإتاحة الوقت لعميلة أخرى</p>
+                    </div>
+                    <button onclick="resetDemoData()" class="text-xs font-semibold text-pink-600 hover:text-pink-700 bg-pink-50 hover:bg-pink-100 px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5 self-start">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>إعادة تعيين البيانات التجريبية</span>
+                    </button>
+                </div>
+
+                <!-- Bookings Container -->
+                <div id="admin-bookings-list" class="space-y-3">
+                    <!-- Booking cards injected by JS -->
+                </div>
+            </div>
+            </div> <!-- End admin-panel-bookings -->
+
+            <!-- SUB-VIEW 2B: SERVICES MANAGEMENT -->
+            <div id="admin-panel-services" class="hidden space-y-6">
+                <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">إدارة الخدمات والأسعار</h2>
+                            <p class="text-xs sm:text-sm text-slate-500">أي إضافة أو تعديل هنا يظهر فوراً للعميلات في صفحة الحجز</p>
+                        </div>
+                        <button onclick="openServiceModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-l from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 self-start">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>إضافة خدمة جديدة</span>
+                        </button>
+                    </div>
+
+                    <div id="admin-services-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Services management cards injected by JS -->
+                    </div>
+                </div>
+            </div> <!-- End admin-panel-services -->
+        </section>
+
+    </main>
+
+    <!-- Custom Error/Toast Notification (No alert()) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div class="bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-2.5 border border-pink-400/30">
+            <i data-lucide="info" class="w-4 h-4 text-pink-400"></i>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-pink-100 text-center relative transform transition-all">
+            <button onclick="closeModal()" class="absolute left-4 top-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-500 hover:text-pink-600 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-pink-500 to-rose-400 text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-pink-200">
+                <i data-lucide="check" class="w-8 h-8"></i>
+            </div>
+
+            <h3 class="text-2xl font-extrabold text-slate-800 mb-1">تم تأكيد حجزك بنجاح!</h3>
+            <p class="text-sm text-slate-500 mb-5">سعيدين جداً بزيارتك لنا في <span class="font-bold text-pink-600">Jojo Nails &amp; Lashes</span></p>
+
+            <div id="modal-summary" class="bg-pink-50/80 rounded-2xl p-4 text-right space-y-2 text-sm border border-pink-100 mb-6">
+                <!-- Filled by JS -->
+            </div>
+
+            <div class="space-y-2.5">
+                <a id="whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span>إرسال تفاصيل الحجز على واتساب</span>
+                </a>
+                <button onclick="closeModal()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    العودة للصفحة الرئيسية
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / Edit Service Modal -->
+    <div id="service-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-pink-100 relative">
+            <button onclick="closeServiceModal()" class="absolute left-4 top-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-500 hover:text-pink-600 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <h3 id="service-modal-title" class="text-xl font-extrabold text-slate-800 mb-1">إضافة خدمة جديدة</h3>
+            <p class="text-xs text-slate-500 mb-5">املئي بيانات الخدمة ليتم عرضها في صفحة الحجز</p>
+
+            <form id="service-form" onsubmit="handleServiceSubmit(event)" class="space-y-4">
+                <input type="hidden" id="srv-id">
+
+                <div>
+                    <label for="srv-name-ar" class="block text-xs font-bold text-slate-700 mb-1">اسم الخدمة (عربي) <span class="text-pink-500">*</span></label>
+                    <input type="text" id="srv-name-ar" required placeholder="مثال: رسم أظافر فرنش" class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+                </div>
+
+                <div>
+                    <label for="srv-name-en" class="block text-xs font-bold text-slate-700 mb-1">الاسم بالإنجليزية (اختياري)</label>
+                    <input type="text" id="srv-name-en" placeholder="e.g. French Tips" class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 text-left" dir="ltr">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="srv-price" class="block text-xs font-bold text-slate-700 mb-1">السعر (ج.م) <span class="text-pink-500">*</span></label>
+                        <input type="number" id="srv-price" required min="1" placeholder="350" class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+                    </div>
+                    <div>
+                        <label for="srv-duration" class="block text-xs font-bold text-slate-700 mb-1">المدة <span class="text-pink-500">*</span></label>
+                        <input type="text" id="srv-duration" required placeholder="45 دقيقة" class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="srv-icon" class="block text-xs font-bold text-slate-700 mb-1">الأيقونة</label>
+                    <select id="srv-icon" class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+                        <option value="sparkles">✨ بريق / جيل بوليش</option>
+                        <option value="gem">💎 جوهرة / أكريليك</option>
+                        <option value="eye">👁️ عين / رموش</option>
+                        <option value="flower-2">🌸 وردة / عناية ومانيكير</option>
+                        <option value="heart">💖 قلب / باقة عروسة</option>
+                        <option value="star">⭐ نجمة / خدمة مميزة</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="srv-desc" class="block text-xs font-bold text-slate-700 mb-1">وصف قصير <span class="text-pink-500">*</span></label>
+                    <textarea id="srv-desc" required rows="2" placeholder="اكتبي تفاصيل سريعة عن الخدمة..." class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 resize-none"></textarea>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-gradient-to-l from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-bold text-sm shadow-md transition">
+                        حفظ الخدمة
+                    </button>
+                    <button type="button" onclick="closeServiceModal()" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Service Confirmation Modal -->
+    <div id="delete-service-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 text-center">
+            <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-800 mb-1">تأكيد حذف الخدمة</h3>
+            <p id="delete-service-text" class="text-sm text-slate-500 mb-5">هل أنتِ متأكدة من حذف هذه الخدمة؟</p>
+            <div class="flex gap-2">
+                <button onclick="executeDeleteService()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm transition">
+                    نعم، احذفها
+                </button>
+                <button onclick="closeDeleteServiceModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default Starter Services
+        const DEFAULT_SERVICES = [
+            {
+                id: 'gel-polish',
+                nameAr: 'جيل بوليش',
+                nameEn: 'Gel Polish',
+                duration: '45 دقيقة',
+                price: 350,
+                icon: 'sparkles',
+                desc: 'تنظيف، برد، وتطبيق جيل بوليش بلمعة ثابتة.'
+            },
+            {
+                id: 'acrylic',
+                nameAr: 'أكريليك',
+                nameEn: 'Acrylic Nails',
+                duration: '90 دقيقة',
+                price: 650,
+                icon: 'gem',
+                desc: 'تركيب وتطويل أظافر أكريليك بشكل طبيعي أو فرنش.'
+            },
+            {
+                id: 'lashes',
+                nameAr: 'تركيب رموش',
+                nameEn: 'Lash Extensions',
+                duration: '75 دقيقة',
+                price: 800,
+                icon: 'eye',
+                desc: 'رموش كلاسيك أو فوليوم خفيفة وطبيعية.'
+            },
+            {
+                id: 'mani-pedi',
+                nameAr: 'مانيكير وباديكير',
+                nameEn: 'Manicure & Pedicure',
+                duration: '60 دقيقة',
+                price: 450,
+                icon: 'flower-2',
+                desc: 'عناية متكاملة باليدين والقدمين مع ترطيب عميق.'
+            }
+        ];
+
+        // Available Time Slots (12:00 PM to 9:00 PM)
+        const TIME_SLOTS = [
+            { value: '12:00', label: '12:00 م' },
+            { value: '13:00', label: '01:00 م' },
+            { value: '14:00', label: '02:00 م' },
+            { value: '15:00', label: '03:00 م' },
+            { value: '16:00', label: '04:00 م' },
+            { value: '17:00', label: '05:00 م' },
+            { value: '18:00', label: '06:00 م' },
+            { value: '19:00', label: '07:00 م' },
+            { value: '20:00', label: '08:00 م' },
+            { value: '21:00', label: '09:00 م' }
+        ];
+
+        const STORAGE_KEY = 'jojo_salon_bookings_v1';
+        const SERVICES_STORAGE_KEY = 'jojo_salon_services_v1';
+        const SALON_WHATSAPP = '201000000000'; // Replace with actual salon WhatsApp number
+
+        // Helper: get today's date in YYYY-MM-DD
+        function getTodayStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Default Realistic Sample Bookings
+        function getInitialBookings() {
+            return [
+                {
+                    id: 'sample-1',
+                    serviceId: 'gel-polish',
+                    serviceName: 'جيل بوليش',
+                    price: 350,
+                    date: getTodayStr(0),
+                    time: '14:00',
+                    timeLabel: '02:00 م',
+                    clientName: 'مريم خالد',
+                    clientPhone: '01098765432',
+                    notes: 'لون كشمير فاتح لو متاح',
+                    status: 'confirmed' // pending | confirmed | completed
+                },
+                {
+                    id: 'sample-2',
+                    serviceId: 'lashes',
+                    serviceName: 'تركيب رموش',
+                    price: 800,
+                    date: getTodayStr(0),
+                    time: '17:00',
+                    timeLabel: '05:00 م',
+                    clientName: 'نورهان طارق',
+                    clientPhone: '01234567890',
+                    notes: 'فوليوم خفيف لمناسبة',
+                    status: 'pending'
+                },
+                {
+                    id: 'sample-3',
+                    serviceId: 'acrylic',
+                    serviceName: 'أكريليك',
+                    price: 650,
+                    date: getTodayStr(1),
+                    time: '15:00',
+                    timeLabel: '03:00 م',
+                    clientName: 'دينا سمير',
+                    clientPhone: '01122334455',
+                    notes: 'فرنش كلاسيك قصير',
+                    status: 'confirmed'
+                }
+            ];
+        }
+
+        // State
+        let services = [];
+        let bookings = [];
+        let selectedServiceId = null;
+        let selectedTime = null;
+        let pendingDeleteServiceId = null;
+
+        // Load services from localStorage
+        function loadServices() {
+            try {
+                const saved = localStorage.getItem(SERVICES_STORAGE_KEY);
+                if (saved) {
+                    services = JSON.parse(saved);
+                } else {
+                    services = [...DEFAULT_SERVICES];
+                    saveServices();
+                }
+            } catch (e) {
+                services = [...DEFAULT_SERVICES];
+            }
+            if (services.length > 0 && !services.some(s => s.id === selectedServiceId)) {
+                selectedServiceId = services[0].id;
+            }
+        }
+
+        function saveServices() {
+            try {
+                localStorage.setItem(SERVICES_STORAGE_KEY, JSON.stringify(services));
+            } catch (e) {
+                console.error('Could not save services', e);
+            }
+        }
+
+        // Load bookings from localStorage
+        function loadBookings() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    bookings = JSON.parse(saved);
+                } else {
+                    bookings = getInitialBookings();
+                    saveBookings();
+                }
+            } catch (e) {
+                bookings = getInitialBookings();
+            }
+        }
+
+        function saveBookings() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+            } catch (e) {
+                console.error('Could not save bookings', e);
+            }
+        }
+
+        // Toast Notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Switch Tabs
+        function switchTab(tab) {
+            const bookingView = document.getElementById('view-booking');
+            const adminView = document.getElementById('view-admin');
+            const bookingBtn = document.getElementById('tab-booking');
+            const adminBtn = document.getElementById('tab-admin');
+
+            if (tab === 'booking') {
+                bookingView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                bookingBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 bg-gradient-to-l from-pink-500 to-rose-500 text-white shadow-sm';
+                adminBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 text-slate-600 hover:bg-pink-50';
+                renderServices();
+                renderTimeSlots();
+            } else {
+                bookingView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                adminBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 bg-gradient-to-l from-pink-500 to-rose-500 text-white shadow-sm';
+                bookingBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 text-slate-600 hover:bg-pink-50';
+                renderAdminDashboard();
+                renderAdminServices();
+            }
+            lucide.createIcons();
+        }
+
+        // Switch Admin Sub-Tabs
+        function switchAdminSubTab(subTab) {
+            const bookingsPanel = document.getElementById('admin-panel-bookings');
+            const servicesPanel = document.getElementById('admin-panel-services');
+            const bookingsBtn = document.getElementById('admin-subtab-bookings');
+            const servicesBtn = document.getElementById('admin-subtab-services');
+
+            if (subTab === 'bookings') {
+                bookingsPanel.classList.remove('hidden');
+                servicesPanel.classList.add('hidden');
+                bookingsBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-pink-500 text-white shadow-sm flex items-center justify-center gap-1.5';
+                servicesBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-pink-50 flex items-center justify-center gap-1.5';
+                renderAdminDashboard();
+            } else {
+                bookingsPanel.classList.add('hidden');
+                servicesPanel.classList.remove('hidden');
+                servicesBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-pink-500 text-white shadow-sm flex items-center justify-center gap-1.5';
+                bookingsBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-pink-50 flex items-center justify-center gap-1.5';
+                renderAdminServices();
+            }
+            lucide.createIcons();
+        }
+
+        // Render Services Cards
+        function renderServices() {
+            const grid = document.getElementById('services-grid');
+            if (services.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm font-semibold">لا توجد خدمات متاحة حالياً. يمكنك إضافتها من لوحة التحكم.</div>`;
+                return;
+            }
+            grid.innerHTML = services.map(srv => {
+                const isSelected = srv.id === selectedServiceId;
+                return `
+                    <div onclick="selectService('${srv.id}')" class="cursor-pointer rounded-2xl p-4 border-2 transition-all duration-200 flex flex-col justify-between ${
+                        isSelected 
+                            ? 'border-pink-500 bg-gradient-to-b from-pink-50 to-white shadow-md scale-[1.02]' 
+                            : 'border-pink-100 bg-white hover:border-pink-300 hover:shadow-sm'
+                    }">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center ${
+                                    isSelected ? 'bg-pink-500 text-white' : 'bg-pink-100 text-pink-500'
+                                }">
+                                    <i data-lucide="${srv.icon}" class="w-5 h-5"></i>
+                                </div>
+                                ${isSelected ? '<span class="text-xs font-bold text-pink-600 bg-pink-100 px-2 py-0.5 rounded-full">مختارة</span>' : ''}
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">${srv.nameAr}</h3>
+                            <p class="text-xs text-pink-500 font-semibold mb-1.5">${srv.nameEn}</p>
+                            <p class="text-xs text-slate-500 leading-relaxed mb-3">${srv.desc}</p>
+                        </div>
+                        <div class="pt-3 border-t border-pink-100 flex items-center justify-between text-xs font-bold">
+                            <span class="text-slate-500 flex items-center gap-1">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                ${srv.duration}
+                            </span>
+                            <span class="text-pink-600 text-sm">${srv.price} ج.م</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+            updateSummaryPreview();
+        }
+
+        function selectService(id) {
+            selectedServiceId = id;
+            renderServices();
+        }
+
+        // Render Time Slots for selected date
+        function renderTimeSlots() {
+            const dateInput = document.getElementById('booking-date').value;
+            const grid = document.getElementById('time-slots-grid');
+            
+            // Get already booked times for this date (ignoring completed/cancelled)
+            const bookedTimes = bookings
+                .filter(b => b.date === dateInput)
+                .map(b => b.time);
+
+            // Reset selectedTime if it became booked
+            if (selectedTime && bookedTimes.includes(selectedTime)) {
+                selectedTime = null;
+            }
+
+            grid.innerHTML = TIME_SLOTS.map(slot => {
+                const isBooked = bookedTimes.includes(slot.value);
+                const isSelected = selectedTime === slot.value;
+
+                if (isBooked) {
+                    return `
+                        <button type="button" disabled class="py-3 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed flex flex-col items-center gap-0.5 line-through">
+                            <span>${slot.label}</span>
+                            <span class="text-[10px] no-underline text-rose-400 font-semibold">محجوز</span>
+                        </button>
+                    `;
+                }
+
+                return `
+                    <button type="button" onclick="selectTime('${slot.value}')" class="py-3 px-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-200 ${
+                        isSelected 
+                            ? 'bg-pink-500 text-white border-pink-500 shadow-md scale-[1.03]' 
+                            : 'bg-white text-slate-700 border-pink-200 hover:border-pink-400 hover:bg-pink-50'
+                    }">
+                        ${slot.label}
+                    </button>
+                `;
+            }).join('');
+            
+            updateSummaryPreview();
+            updateAdminBadge();
+        }
+
+        function selectTime(timeValue) {
+            selectedTime = timeValue;
+            renderTimeSlots();
+        }
+
+        // Update summary bar above submit button
+        function updateSummaryPreview() {
+            const srv = services.find(s => s.id === selectedServiceId);
+            const dateVal = document.getElementById('booking-date').value;
+            const slotObj = TIME_SLOTS.find(t => t.value === selectedTime);
+            const container = document.getElementById('booking-summary-preview');
+
+            if (!srv) {
+                container.innerHTML = `<span class="font-semibold text-pink-600">اختاري الخدمة والميعاد</span> لإتمام الحجز`;
+                return;
+            }
+
+            if (!slotObj) {
+                container.innerHTML = `الخدمة المختارة: <span class="font-bold text-pink-600">${srv.nameAr} (${srv.price} ج.م)</span> — من فضلك اختاري الميعاد.`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+                    <span class="font-bold text-slate-800">${srv.nameAr}</span>
+                    <span class="text-pink-400">•</span>
+                    <span class="text-slate-600">${dateVal}</span>
+                    <span class="text-pink-400">•</span>
+                    <span class="font-bold text-pink-600">${slotObj.label}</span>
+                    <span class="text-pink-400">•</span>
+                    <span class="font-extrabold text-magenta">${srv.price} ج.م</span>
+                </div>
+            `;
+        }
+
+        // Handle Booking Submission
+        function handleBookingSubmit(e) {
+            e.preventDefault();
+
+            if (!selectedTime) {
+                showToast('من فضلك اختاري ميعاد متاح من الجدول أولاً');
+                return;
+            }
+
+            const dateVal = document.getElementById('booking-date').value;
+            const nameVal = document.getElementById('client-name').value.trim();
+            const phoneVal = document.getElementById('client-phone').value.trim();
+            const notesVal = document.getElementById('client-notes').value.trim();
+            const srv = services.find(s => s.id === selectedServiceId);
+            const slotObj = TIME_SLOTS.find(t => t.value === selectedTime);
+
+            if (!srv) {
+                showToast('من فضلك اختاري خدمة أولاً');
+                return;
+            }
+            // Double-check if already booked
+            const alreadyBooked = bookings.some(b => b.date === dateVal && b.time === selectedTime);
+            if (alreadyBooked) {
+                showToast('عذراً، هذا الميعاد تم حجزه للتو. اختاري ميعاداً آخر.');
+                renderTimeSlots();
+                return;
+            }
+
+            const newBooking = {
+                id: 'bk-' + Date.now(),
+                serviceId: srv.id,
+                serviceName: srv.nameAr,
+                price: srv.price,
+                date: dateVal,
+                time: slotObj.value,
+                timeLabel: slotObj.label,
+                clientName: nameVal,
+                clientPhone: phoneVal,
+                notes: notesVal,
+                status: 'pending'
+            };
+
+            bookings.push(newBooking);
+            saveBookings();
+
+            // Show Confirmation Modal
+            showConfirmationModal(newBooking);
+
+            // Reset form & re-render slots
+            document.getElementById('booking-form').reset();
+            selectedTime = null;
+            renderTimeSlots();
+        }
+
+        // Show Confirmation Modal with WhatsApp Link
+        function showConfirmationModal(bk) {
+            const modal = document.getElementById('confirmation-modal');
+            const summary = document.getElementById('modal-summary');
+            const waBtn = document.getElementById('whatsapp-btn');
+
+            summary.innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">الاسم:</span> <span class="font-bold text-slate-800">${bk.clientName}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">الموبايل:</span> <span class="font-bold text-slate-800" dir="ltr">${bk.clientPhone}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">الخدمة:</span> <span class="font-bold text-pink-600">${bk.serviceName} (${bk.price} ج.م)</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">التاريخ:</span> <span class="font-bold text-slate-800">${bk.date}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">الساعة:</span> <span class="font-bold text-pink-600">${bk.timeLabel}</span></div>
+                ${bk.notes ? `<div class="pt-2 border-t border-pink-100 text-xs text-slate-600"><span class="font-bold">ملاحظات:</span> ${bk.notes}</div>` : ''}
+            `;
+
+            const message = `مرحباً Jojo Nails & Lashes 💅✨%0Aأود تأكيد حجزي التالي:%0A- الاسم: ${bk.clientName}%0A- رقم الموبايل: ${bk.clientPhone}%0A- الخدمة: ${bk.serviceName} (${bk.price} ج.م)%0A- التاريخ: ${bk.date}%0A- الوقت: ${bk.timeLabel}${bk.notes ? `%0A- ملاحظات: ${bk.notes}` : ''}`;
+            waBtn.href = `https://wa.me/${SALON_WHATSAPP}?text=${message}`;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('confirmation-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Admin Dashboard Logic
+        function updateAdminBadge() {
+            const activeCount = bookings.filter(b => b.status !== 'completed').length;
+            document.getElementById('admin-badge').textContent = activeCount;
+        }
+
+        function renderAdminDashboard() {
+            const today = getTodayStr(0);
+            const todayBookings = bookings.filter(b => b.date === today);
+            const upcomingBookings = bookings.filter(b => b.date >= today && b.status !== 'completed');
+            const availableToday = Math.max(0, TIME_SLOTS.length - todayBookings.length);
+
+            document.getElementById('stat-today').textContent = todayBookings.length;
+            document.getElementById('stat-upcoming').textContent = upcomingBookings.length;
+            document.getElementById('stat-available').textContent = availableToday;
+
+            updateAdminBadge();
+
+            const list = document.getElementById('admin-bookings-list');
+            if (bookings.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <i data-lucide="calendar-x" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
+                        <p class="font-semibold">لا توجد حجوزات حالياً</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // Sort by date & time
+            const sorted = [...bookings].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+            list.innerHTML = sorted.map(bk => {
+                let statusBadge = '';
+                if (bk.status === 'confirmed') {
+                    statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">مؤكد</span>';
+                } else if (bk.status === 'completed') {
+                    statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600">مكتمل</span>';
+                } else {
+                    statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">بانتظار التأكيد</span>';
+                }
+
+                return `
+                    <div class="rounded-2xl border border-pink-100 bg-white p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:shadow-sm transition">
+                        <div class="flex items-start gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center shrink-0 font-bold text-xs flex-col leading-tight border border-pink-100">
+                                <span>${bk.date.slice(5)}</span>
+                                <span class="text-[10px] text-pink-400">${bk.timeLabel}</span>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                                    <h4 class="font-bold text-slate-800">${bk.clientName}</h4>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-xs text-slate-500 font-semibold flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    <span class="text-pink-600">${bk.serviceName} (${bk.price} ج.م)</span>
+                                    <span>•</span>
+                                    <span dir="ltr">${bk.clientPhone}</span>
+                                </p>
+                                ${bk.notes ? `<p class="text-xs text-slate-400 mt-1">ملاحظة: ${bk.notes}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 self-end md:self-center">
+                            ${bk.status === 'pending' ? `
+                                <button onclick="updateStatus('${bk.id}', 'confirmed')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                    تأكيد
+                                </button>
+                            ` : ''}
+                            ${bk.status !== 'completed' ? `
+                                <button onclick="updateStatus('${bk.id}', 'completed')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1">
+                                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                                    تمت الخدمة
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteBooking('${bk.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                إلغاء / حذف
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function updateStatus(id, newStatus) {
+            const idx = bookings.findIndex(b => b.id === id);
+            if (idx !== -1) {
+                bookings[idx].status = newStatus;
+                saveBookings();
+                renderAdminDashboard();
+                showToast(newStatus === 'confirmed' ? 'تم تأكيد الموعد بنجاح' : 'تم تحديث الحالة إلى مكتمل');
+            }
+        }
+
+        function deleteBooking(id) {
+            bookings = bookings.filter(b => b.id !== id);
+            saveBookings();
+            renderAdminDashboard();
+            renderTimeSlots();
+            showToast('تم إلغاء الحجز وإتاحة الميعاد من جديد');
+        }
+
+        function resetDemoData() {
+            bookings = getInitialBookings();
+            saveBookings();
+            renderAdminDashboard();
+            renderTimeSlots();
+            showToast('تمت إعادة تعيين البيانات التجريبية');
+        }
+
+        // --- Services Management Logic ---
+        function renderAdminServices() {
+            const list = document.getElementById('admin-services-list');
+            if (services.length === 0) {
+                list.innerHTML = `
+                    <div class="col-span-full text-center py-10 text-slate-400">
+                        <i data-lucide="sparkles" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                        <p class="font-semibold">لا توجد خدمات مضافة حالياً</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            list.innerHTML = services.map(srv => `
+                <div class="rounded-2xl border border-pink-100 bg-white p-4 flex flex-col justify-between gap-3 hover:shadow-sm transition">
+                    <div class="flex items-start gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-pink-50 text-pink-500 flex items-center justify-center shrink-0 border border-pink-100">
+                            <i data-lucide="${srv.icon || 'sparkles'}" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-bold text-slate-800 truncate">${srv.nameAr}</h4>
+                                <span class="text-sm font-extrabold text-pink-600 shrink-0">${srv.price} ج.م</span>
+                            </div>
+                            ${srv.nameEn ? `<p class="text-[11px] font-semibold text-pink-400 mb-1">${srv.nameEn}</p>` : ''}
+                            <p class="text-xs text-slate-500 leading-relaxed">${srv.desc}</p>
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-pink-50 flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-pink-400"></i>
+                            ${srv.duration}
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openServiceModal('${srv.id}')" class="px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs font-bold transition flex items-center gap-1">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                تعديل
+                            </button>
+                            <button onclick="confirmDeleteService('${srv.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                حذف
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openServiceModal(id = null) {
+            const modal = document.getElementById('service-modal');
+            const title = document.getElementById('service-modal-title');
+            const form = document.getElementById('service-form');
+            form.reset();
+
+            if (id) {
+                const srv = services.find(s => s.id === id);
+                if (!srv) return;
+                title.textContent = 'تعديل الخدمة';
+                document.getElementById('srv-id').value = srv.id;
+                document.getElementById('srv-name-ar').value = srv.nameAr;
+                document.getElementById('srv-name-en').value = srv.nameEn || '';
+                document.getElementById('srv-price').value = srv.price;
+                document.getElementById('srv-duration').value = srv.duration;
+                document.getElementById('srv-icon').value = srv.icon || 'sparkles';
+                document.getElementById('srv-desc').value = srv.desc;
+            } else {
+                title.textContent = 'إضافة خدمة جديدة';
+                document.getElementById('srv-id').value = '';
+                document.getElementById('srv-icon').value = 'sparkles';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeServiceModal() {
+            const modal = document.getElementById('service-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleServiceSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('srv-id').value;
+            const nameAr = document.getElementById('srv-name-ar').value.trim();
+            const nameEn = document.getElementById('srv-name-en').value.trim();
+            const price = Number(document.getElementById('srv-price').value);
+            const duration = document.getElementById('srv-duration').value.trim();
+            const icon = document.getElementById('srv-icon').value;
+            const desc = document.getElementById('srv-desc').value.trim();
+
+            if (id) {
+                const idx = services.findIndex(s => s.id === id);
+                if (idx !== -1) {
+                    services[idx] = { ...services[idx], nameAr, nameEn, price, duration, icon, desc };
+                    showToast('تم تعديل الخدمة بنجاح');
+                }
+            } else {
+                const newService = {
+                    id: 'srv-' + Date.now(),
+                    nameAr,
+                    nameEn,
+                    price,
+                    duration,
+                    icon,
+                    desc
+                };
+                services.push(newService);
+                if (!selectedServiceId) selectedServiceId = newService.id;
+                showToast('تمت إضافة الخدمة الجديدة بنجاح');
+            }
+
+            saveServices();
+            renderAdminServices();
+            renderServices();
+            closeServiceModal();
+        }
+
+        function confirmDeleteService(id) {
+            const srv = services.find(s => s.id === id);
+            if (!srv) return;
+            pendingDeleteServiceId = id;
+            document.getElementById('delete-service-text').textContent = `هل أنتِ متأكدة من حذف خدمة "${srv.nameAr}"؟`;
+            const modal = document.getElementById('delete-service-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDeleteServiceModal() {
+            pendingDeleteServiceId = null;
+            const modal = document.getElementById('delete-service-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeDeleteService() {
+            if (!pendingDeleteServiceId) return;
+            services = services.filter(s => s.id !== pendingDeleteServiceId);
+            if (selectedServiceId === pendingDeleteServiceId) {
+                selectedServiceId = services.length > 0 ? services[0].id : null;
+            }
+            saveServices();
+            renderAdminServices();
+            renderServices();
+            closeDeleteServiceModal();
+            showToast('تم حذف الخدمة بنجاح');
+        }
+
+        // Initialize App
+        window.onload = function () {
+            loadServices();
+            loadBookings();
+            const dateInput = document.getElementById('booking-date');
+            dateInput.min = getTodayStr(0);
+            dateInput.value = getTodayStr(0);
+            
+            renderServices();
+            renderTimeSlots();
+            updateAdminBadge();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
