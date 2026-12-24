@@ -105,7 +105,7 @@
             <div>
               <label class="block text-sm font-bold text-gray-700 mb-2">اختاري الميعاد المتاح</label>
               <div id="timeSlotsContainer" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                <!-- Slots injected by JS -->
+                <!-- Available slots only injected by JS -->
               </div>
               <input type="hidden" id="selectedTime" required />
               <p id="timeError" class="text-xs text-red-500 mt-1 hidden">من فضلك اختاري ميعاد متاح.</p>
@@ -220,7 +220,7 @@
 
       <!-- Time Slots & Days Control Sub-tab -->
       <div id="adminTimesPanel" class="hidden space-y-6">
-        <!-- Control Specific Day (Close Day OR Disable Specific Hours for that day) -->
+        <!-- Control Specific Day -->
         <div class="card rounded-3xl p-6 space-y-4">
           <h3 class="text-lg font-extrabold text-pink-700">📆 التحكم في يوم محدد من النتيجة</h3>
           <div class="flex flex-wrap gap-3 items-end">
@@ -280,7 +280,7 @@
 
   <script>
     // ---------- Admin Access Key ----------
-    const ADMIN_KEY = 'jojo'; // غيري الكلمة دي لو حبيتي تغيري الرابط السري
+    const ADMIN_KEY = 'jojo';
     const urlParams = new URLSearchParams(window.location.search);
     const isAdmin = urlParams.get('admin') === ADMIN_KEY;
 
@@ -306,6 +306,48 @@
       { label: '10:00 PM', active: true }
     ];
 
+    // ---------- Helper: Format Local Date (YYYY-MM-DD) ----------
+    function getTodayString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // ---------- Helper: Check if a time slot on a given date has already passed ----------
+    function isTimeSlotPassed(dateStr, timeLabel) {
+      const todayStr = getTodayString();
+      if (dateStr < todayStr) return true;
+      if (dateStr > todayStr) return false;
+
+      // Parse time like "02:00 PM" or "11:30 AM"
+      const match = timeLabel.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!match) return false;
+
+      let hours = parseInt(match[1], 10);
+      const minutes = parseInt(match[2], 10);
+      const period = match[3].toUpperCase();
+
+      if (period === 'PM' && hours !== 12) hours += 12;
+      if (period === 'AM' && hours === 12) hours = 0;
+
+      const now = new Date();
+      const slotDate = new Date();
+      slotDate.setHours(hours, minutes, 0, 0);
+
+      return slotDate <= now;
+    }
+
+    // ---------- Helper: Format Client Phone for WhatsApp ----------
+    function formatPhoneForWhatsapp(phone) {
+      let digits = phone.replace(/\D/g, '');
+      if (digits.startsWith('0')) {
+        digits = '2' + digits; // Convert Egyptian 01xxxxxxxxx -> 201xxxxxxxxx
+      }
+      return digits;
+    }
+
     // ---------- LocalStorage Helpers ----------
     function getServices() {
       const data = localStorage.getItem('jojo_services');
@@ -328,7 +370,6 @@
     function saveDaysOff(days) {
       localStorage.setItem('jojo_days_off', JSON.stringify(days));
     }
-    // Blocked specific hours per date: { "2026-12-25": ["02:00 PM", "03:00 PM"] }
     function getDayBlockedHours() {
       const data = localStorage.getItem('jojo_day_blocked_hours');
       return data ? JSON.parse(data) : {};
@@ -418,9 +459,10 @@
       `).join('');
     }
 
-    // ---------- Time Slots (Public) ----------
+    // ---------- Time Slots (Public: ONLY available, unbooked, unblocked, future slots appear) ----------
     function renderTimeSlots() {
       const dateInput = document.getElementById('bookingDate').value;
+      const todayStr = getTodayString();
       const container = document.getElementById('timeSlotsContainer');
       const selectedInput = document.getElementById('selectedTime');
       const submitBtn = document.getElementById('submitBookingBtn');
@@ -430,8 +472,27 @@
 
       selectedInput.value = '';
 
-      if (daysOff.includes(dateInput)) {
-        container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">عفواً، الصالون مغلق أو محجوز بالكامل في هذا اليوم. من فضلك اختاري يوماً آخر.</p>`;
+      // If past date or closed full day -> block and hide slots
+      if (!dateInput || dateInput < todayStr || daysOff.includes(dateInput)) {
+        container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">عفواً، هذا اليوم غير متاح للحجز. من فضلك اختاري يوماً آخر.</p>`;
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        return;
+      }
+
+      const activeSlots = getTimeSlots().filter(s => s.active);
+      const bookings = getBookings().filter(b => b.date === dateInput && b.status !== 'cancelled');
+      const bookedTimes = bookings.map(b => b.time);
+
+      // Filter strictly to show ONLY available future slots
+      const availableSlots = activeSlots.filter(slot =>
+        !bookedTimes.includes(slot.label) &&
+        !dayBlocked.includes(slot.label) &&
+        !isTimeSlotPassed(dateInput, slot.label)
+      );
+
+      if (availableSlots.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-xl p-3">لا توجد مواعيد متاحة في هذا اليوم. من فضلك اختاري يوماً آخر.</p>`;
         submitBtn.disabled = true;
         submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
         return;
@@ -440,22 +501,9 @@
       submitBtn.disabled = false;
       submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
-      const activeSlots = getTimeSlots().filter(s => s.active);
-      const bookings = getBookings().filter(b => b.date === dateInput && b.status !== 'cancelled');
-      const bookedTimes = bookings.map(b => b.time);
-
-      if (activeSlots.length === 0) {
-        container.innerHTML = `<p class="col-span-full text-xs text-gray-400">لا توجد مواعيد متاحة حالياً.</p>`;
-        return;
-      }
-
-      container.innerHTML = activeSlots.map(slot => {
-        const isUnavailable = bookedTimes.includes(slot.label) || dayBlocked.includes(slot.label);
-        if (isUnavailable) {
-          return `<button type="button" disabled class="py-2 px-1 rounded-xl text-xs font-bold bg-gray-100 text-gray-400 border border-gray-200 line-through cursor-not-allowed">${slot.label}</button>`;
-        }
-        return `<button type="button" onclick="selectTime('${slot.label}', this)" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`;
-      }).join('');
+      container.innerHTML = availableSlots.map(slot =>
+        `<button type="button" onclick="selectTime('${slot.label}', this)" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`
+      ).join('');
     }
 
     function selectTime(time, btn) {
@@ -533,7 +581,8 @@
     }
 
     function renderDaysOff() {
-      const days = getDaysOff().sort();
+      const todayStr = getTodayString();
+      const days = getDaysOff().filter(d => d >= todayStr).sort();
       const container = document.getElementById('daysOffList');
       if (days.length === 0) {
         container.innerHTML = `<p class="text-xs text-gray-400">لا توجد أيام مغلقة حالياً.</p>`;
@@ -657,7 +706,7 @@
       renderTimeSlots();
     });
 
-    // ---------- Admin Bookings ----------
+    // ---------- Admin Bookings & Auto WhatsApp Notification ----------
     function renderAdminBookings() {
       const bookings = getBookings();
       document.getElementById('bookingsCount').textContent = `${bookings.length} حجز`;
@@ -686,8 +735,12 @@
               <p class="text-xs text-gray-600 mt-1">📅 ${b.date} • ⏰ ${b.time} • 📞 ${b.phone}</p>
             </div>
             <div class="flex gap-2">
-              <button onclick="updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">تأكيد</button>
-              <button onclick="updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">إلغاء</button>
+              <button onclick="updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
+                تأكيد + واتساب
+              </button>
+              <button onclick="updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">
+                إلغاء + واتساب
+              </button>
             </div>
           </div>
         `;
@@ -695,9 +748,30 @@
     }
 
     function updateBookingStatus(id, status) {
-      const bookings = getBookings().map(b => b.id === id ? { ...b, status } : b);
+      let targetBooking = null;
+      const bookings = getBookings().map(b => {
+        if (b.id === id) {
+          targetBooking = { ...b, status };
+          return targetBooking;
+        }
+        return b;
+      });
       saveBookings(bookings);
       renderAdminBookings();
+      renderTimeSlots();
+
+      if (targetBooking && targetBooking.phone) {
+        const waPhone = formatPhoneForWhatsapp(targetBooking.phone);
+        let msg = '';
+        if (status === 'confirmed') {
+          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمة: ${targetBooking.serviceName}\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}\nننتظرك بكل حب 💖`;
+        } else if (status === 'cancelled') {
+          msg = `أهلاً ${targetBooking.name}\nنعتذر منكِ، تم **إلغاء** حجزك في Jojo Nails & Lashes ليوم ${targetBooking.date} الساعة ${targetBooking.time} (${targetBooking.serviceName}).\nيمكنكِ اختيار موعد آخر في أي وقت عبر رابط الحجز 💕`;
+        }
+        if (msg) {
+          window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+      }
     }
 
     // ---------- Admin Services CRUD ----------
@@ -768,7 +842,7 @@
     }
 
     // ---------- Init ----------
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayString();
     document.getElementById('bookingDate').value = today;
     document.getElementById('bookingDate').min = today;
     document.getElementById('manageDayInput').value = today;
