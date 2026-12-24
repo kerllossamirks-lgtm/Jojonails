@@ -42,10 +42,10 @@
 
       <!-- Navigation (Hidden from regular clients) -->
       <nav id="adminNav" class="hidden flex gap-2">
-        <button id="tabBook" onclick="switchTab('book')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-500 text-white shadow transition">
+        <button id="tabBook" onclick="window.switchTab('book')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-500 text-white shadow transition">
           حجز موعد
         </button>
-        <button id="tabAdmin" onclick="switchTab('admin')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-50 text-pink-700 hover:bg-pink-100 transition">
+        <button id="tabAdmin" onclick="window.switchTab('admin')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-50 text-pink-700 hover:bg-pink-100 transition">
           لوحة التحكم
         </button>
       </nav>
@@ -53,6 +53,11 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 mt-6">
+
+    <!-- Loading Banner -->
+    <div id="syncStatus" class="hidden mb-4 text-center text-xs font-bold bg-pink-100 text-pink-700 py-2 px-4 rounded-xl">
+      جاري مزامنة البيانات مع السيرفر...
+    </div>
 
     <!-- ==================== CLIENT BOOKING SECTION ==================== -->
     <section id="sectionBook" class="space-y-6">
@@ -143,18 +148,18 @@
     <section id="sectionAdmin" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
-          <button id="subTabBookings" onclick="switchAdminSubTab('bookings')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-600 text-white shadow">
+          <button id="subTabBookings" onclick="window.switchAdminSubTab('bookings')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-600 text-white shadow">
             المواعيد المحجوزة
           </button>
-          <button id="subTabServices" onclick="switchAdminSubTab('services')" class="px-4 py-2 rounded-xl text-sm font-bold bg-white text-pink-700 border border-pink-200">
+          <button id="subTabServices" onclick="window.switchAdminSubTab('services')" class="px-4 py-2 rounded-xl text-sm font-bold bg-white text-pink-700 border border-pink-200">
             إدارة الخدمات
           </button>
-          <button id="subTabTimes" onclick="switchAdminSubTab('times')" class="px-4 py-2 rounded-xl text-sm font-bold bg-white text-pink-700 border border-pink-200">
+          <button id="subTabTimes" onclick="window.switchAdminSubTab('times')" class="px-4 py-2 rounded-xl text-sm font-bold bg-white text-pink-700 border border-pink-200">
             المواعيد والأيام
           </button>
         </div>
 
-        <button onclick="openWhatsappSettings()" class="text-xs font-bold bg-white border border-pink-200 text-pink-700 px-3 py-2 rounded-xl hover:bg-pink-50">
+        <button onclick="window.openWhatsappSettings()" class="text-xs font-bold bg-white border border-pink-200 text-pink-700 px-3 py-2 rounded-xl hover:bg-pink-50">
           ⚙️ رقم واتساب الصالون
         </button>
       </div>
@@ -202,7 +207,7 @@
               <button type="submit" class="btn-pink text-white font-bold px-6 py-2.5 rounded-xl">
                 حفظ الخدمة
               </button>
-              <button type="button" id="cancelEditBtn" onclick="resetServiceForm()" class="hidden bg-gray-200 text-gray-700 font-bold px-5 py-2.5 rounded-xl">
+              <button type="button" id="cancelEditBtn" onclick="window.resetServiceForm()" class="hidden bg-gray-200 text-gray-700 font-bold px-5 py-2.5 rounded-xl">
                 إلغاء التعديل
               </button>
             </div>
@@ -229,7 +234,7 @@
               <input type="date" id="manageDayInput"
                 class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
             </div>
-            <button type="button" id="toggleFullDayBtn" onclick="toggleSelectedFullDay()" class="bg-red-500 hover:bg-red-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
+            <button type="button" id="toggleFullDayBtn" onclick="window.toggleSelectedFullDay()" class="bg-red-500 hover:bg-red-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
               إغلاق اليوم بالكامل
             </button>
           </div>
@@ -278,7 +283,36 @@
 
   </main>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot,
+      collection,
+      addDoc,
+      updateDoc,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ---------- Firebase Configuration ----------
+    const firebaseConfig = {
+      apiKey: "AIzaSyDTvtPyQ33uc2IcRPV2Csg58v0if5vZeIs",
+      authDomain: "jojonails-5b0af.firebaseapp.com",
+      projectId: "jojonails-5b0af",
+      storageBucket: "jojonails-5b0af.firebasestorage.app",
+      messagingSenderId: "670641691695",
+      appId: "1:670641691695:web:2662ce6d8f2573efa0fada",
+      measurementId: "G-TFNPYTCVLD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const configDocRef = doc(db, "settings", "salonConfig");
+    const bookingsColRef = collection(db, "bookings");
+
     // ---------- Admin Access Key ----------
     const ADMIN_KEY = 'jojo';
     const urlParams = new URLSearchParams(window.location.search);
@@ -306,7 +340,61 @@
       { label: '10:00 PM', active: true }
     ];
 
-    // ---------- Helper: Format Local Date (YYYY-MM-DD) ----------
+    // ---------- In-Memory Live State (Synced with Firebase) ----------
+    let state = {
+      services: [...DEFAULT_SERVICES],
+      timeSlots: [...DEFAULT_TIME_SLOTS],
+      daysOff: [],
+      dayBlockedHours: {},
+      salonWhatsapp: '201000000000',
+      bookings: []
+    };
+
+    const syncBanner = document.getElementById('syncStatus');
+    syncBanner.classList.remove('hidden');
+
+    // Save Settings to Firestore
+    async function saveConfig() {
+      await setDoc(configDocRef, {
+        services: state.services,
+        timeSlots: state.timeSlots,
+        daysOff: state.daysOff,
+        dayBlockedHours: state.dayBlockedHours,
+        salonWhatsapp: state.salonWhatsapp
+      });
+    }
+
+    // Real-time Listener: Settings (Services, Times, Days Off, Blocked Hours, WhatsApp)
+    onSnapshot(configDocRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        state.services = data.services || DEFAULT_SERVICES;
+        state.timeSlots = data.timeSlots || DEFAULT_TIME_SLOTS;
+        state.daysOff = data.daysOff || [];
+        state.dayBlockedHours = data.dayBlockedHours || {};
+        state.salonWhatsapp = data.salonWhatsapp || '201000000000';
+      } else {
+        // First time: seed default config in Firestore
+        saveConfig().catch(err => console.error('Init config error:', err));
+      }
+      syncBanner.classList.add('hidden');
+      renderAll();
+    }, (error) => {
+      console.error("Firestore config error:", error);
+      syncBanner.textContent = "تعذر الاتصال بقاعدة البيانات. تأكدي من تفعيل Firestore في Test Mode.";
+    });
+
+    // Real-time Listener: Bookings
+    const bookingsQuery = query(bookingsColRef, orderBy("createdAt", "desc"));
+    onSnapshot(bookingsQuery, (snapshot) => {
+      state.bookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderTimeSlots();
+      if (isAdmin) renderAdminBookings();
+    }, (error) => {
+      console.error("Firestore bookings error:", error);
+    });
+
+    // ---------- Helpers ----------
     function getTodayString() {
       const now = new Date();
       const y = now.getFullYear();
@@ -315,7 +403,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    // ---------- Helper: Check if a time slot on a given date has already passed ----------
     function isTimeSlotPassed(dateStr, timeLabel) {
       const todayStr = getTodayString();
       if (dateStr < todayStr) return true;
@@ -338,66 +425,37 @@
       return slotDate <= now;
     }
 
-    // ---------- Helper: Format Client Phone for WhatsApp ----------
     function formatPhoneForWhatsapp(phone) {
-      let digits = phone.replace(/\D/g, '');
+      let digits = (phone || '').replace(/\D/g, '');
       if (digits.startsWith('0')) {
-        digits = '2' + digits; // Convert Egyptian 01xxxxxxxxx -> 201xxxxxxxxx
+        digits = '2' + digits;
       }
       return digits;
     }
 
-    // ---------- LocalStorage Helpers ----------
-    function getServices() {
-      const data = localStorage.getItem('jojo_services');
-      return data ? JSON.parse(data) : DEFAULT_SERVICES;
-    }
-    function saveServices(services) {
-      localStorage.setItem('jojo_services', JSON.stringify(services));
-    }
-    function getTimeSlots() {
-      const data = localStorage.getItem('jojo_time_slots');
-      return data ? JSON.parse(data) : DEFAULT_TIME_SLOTS;
-    }
-    function saveTimeSlots(slots) {
-      localStorage.setItem('jojo_time_slots', JSON.stringify(slots));
-    }
-    function getDaysOff() {
-      const data = localStorage.getItem('jojo_days_off');
-      return data ? JSON.parse(data) : [];
-    }
-    function saveDaysOff(days) {
-      localStorage.setItem('jojo_days_off', JSON.stringify(days));
-    }
-    function getDayBlockedHours() {
-      const data = localStorage.getItem('jojo_day_blocked_hours');
-      return data ? JSON.parse(data) : {};
-    }
-    function saveDayBlockedHours(map) {
-      localStorage.setItem('jojo_day_blocked_hours', JSON.stringify(map));
-    }
-    function getBookings() {
-      const data = localStorage.getItem('jojo_bookings');
-      return data ? JSON.parse(data) : [];
-    }
-    function saveBookings(bookings) {
-      localStorage.setItem('jojo_bookings', JSON.stringify(bookings));
-    }
-    function getSalonWhatsapp() {
-      return localStorage.getItem('jojo_whatsapp') || '201000000000';
-    }
-
-    function openWhatsappSettings() {
-      const current = getSalonWhatsapp();
-      const input = prompt('أدخلي رقم واتساب الصالون بكود الدولة (مثال: 201012345678):', current);
-      if (input && input.trim() !== '') {
-        localStorage.setItem('jojo_whatsapp', input.replace(/\D/g, ''));
-        alert('تم تحديث رقم الواتساب بنجاح!');
+    function renderAll() {
+      renderPublicServices();
+      renderTimeSlots();
+      if (isAdmin) {
+        renderAdminBookings();
+        renderAdminServices();
+        renderAdminTimes();
+        renderDaysOff();
+        renderDayControl();
       }
     }
 
-    // ---------- Navigation ----------
-    function switchTab(tab) {
+    // ---------- Exposed Window Functions ----------
+    window.openWhatsappSettings = async function() {
+      const input = prompt('أدخلي رقم واتساب الصالون بكود الدولة (مثال: 201012345678):', state.salonWhatsapp);
+      if (input && input.trim() !== '') {
+        state.salonWhatsapp = input.replace(/\D/g, '');
+        await saveConfig();
+        alert('تم تحديث رقم الواتساب على كل الأجهزة بنجاح!');
+      }
+    };
+
+    window.switchTab = function(tab) {
       if (!isAdmin && tab === 'admin') return;
       const isBook = tab === 'book';
       document.getElementById('sectionBook').classList.toggle('hidden', !isBook);
@@ -410,18 +468,10 @@
         ? 'px-4 py-2 rounded-xl text-sm font-bold bg-pink-500 text-white shadow transition'
         : 'px-4 py-2 rounded-xl text-sm font-bold bg-pink-50 text-pink-700 hover:bg-pink-100 transition';
 
-      if (!isBook) {
-        renderAdminBookings();
-        renderAdminServices();
-        renderAdminTimes();
-        renderDaysOff();
-        renderDayControl();
-      } else {
-        renderTimeSlots();
-      }
-    }
+      renderAll();
+    };
 
-    function switchAdminSubTab(sub) {
+    window.switchAdminSubTab = function(sub) {
       document.getElementById('adminBookingsPanel').classList.toggle('hidden', sub !== 'bookings');
       document.getElementById('adminServicesPanel').classList.toggle('hidden', sub !== 'services');
       document.getElementById('adminTimesPanel').classList.toggle('hidden', sub !== 'times');
@@ -432,19 +482,118 @@
       document.getElementById('subTabBookings').className = sub === 'bookings' ? activeClass : inactiveClass;
       document.getElementById('subTabServices').className = sub === 'services' ? activeClass : inactiveClass;
       document.getElementById('subTabTimes').className = sub === 'times' ? activeClass : inactiveClass;
-    }
+    };
 
-    // ---------- Render Services ----------
+    window.selectTime = function(time, btn) {
+      document.getElementById('selectedTime').value = time;
+      document.getElementById('timeError').classList.add('hidden');
+      document.querySelectorAll('.slot-btn').forEach(b => {
+        b.classList.remove('bg-pink-500', 'text-white', 'border-pink-500');
+        b.classList.add('bg-white', 'text-pink-700', 'border-pink-200');
+      });
+      btn.classList.remove('bg-white', 'text-pink-700', 'border-pink-200');
+      btn.classList.add('bg-pink-500', 'text-white', 'border-pink-500');
+    };
+
+    window.toggleSelectedFullDay = async function() {
+      const day = document.getElementById('manageDayInput').value;
+      if (!day) return;
+      if (state.daysOff.includes(day)) {
+        state.daysOff = state.daysOff.filter(d => d !== day);
+      } else {
+        state.daysOff = [...state.daysOff, day];
+      }
+      await saveConfig();
+    };
+
+    window.toggleHourForDay = async function(day, hourLabel) {
+      const list = state.dayBlockedHours[day] || [];
+      if (list.includes(hourLabel)) {
+        state.dayBlockedHours[day] = list.filter(h => h !== hourLabel);
+      } else {
+        state.dayBlockedHours[day] = [...list, hourLabel];
+      }
+      await saveConfig();
+    };
+
+    window.removeDayOff = async function(day) {
+      state.daysOff = state.daysOff.filter(d => d !== day);
+      await saveConfig();
+    };
+
+    window.toggleTimeSlot = async function(index) {
+      state.timeSlots[index].active = !state.timeSlots[index].active;
+      await saveConfig();
+    };
+
+    window.deleteTimeSlot = async function(index) {
+      if (!confirm('متأكدة من حذف هذا الميعاد؟')) return;
+      state.timeSlots.splice(index, 1);
+      await saveConfig();
+    };
+
+    window.updateBookingStatus = async function(id, status) {
+      const targetBooking = state.bookings.find(b => b.id === id);
+      if (!targetBooking) return;
+
+      await updateDoc(doc(db, "bookings", id), { status });
+
+      if (targetBooking.phone) {
+        const waPhone = formatPhoneForWhatsapp(targetBooking.phone);
+        let msg = '';
+        if (status === 'confirmed') {
+          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمة: ${targetBooking.serviceName}\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}\nننتظرك بكل حب 💖`;
+        } else if (status === 'cancelled') {
+          msg = `أهلاً ${targetBooking.name}\nنعتذر منكِ، تم **إلغاء** حجزك في Jojo Nails & Lashes ليوم ${targetBooking.date} الساعة ${targetBooking.time} (${targetBooking.serviceName}).\nيمكنكِ اختيار موعد آخر في أي وقت عبر رابط الحجز 💕`;
+        }
+        if (msg) {
+          const encodedMsg = encodeURIComponent(msg);
+          const isAndroid = /Android/i.test(navigator.userAgent);
+          if (isAndroid) {
+            window.location.href = `intent://send?phone=${waPhone}&text=${encodedMsg}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`;
+          } else {
+            window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+          }
+        }
+      }
+    };
+
+    window.editService = function(id) {
+      const s = state.services.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('editServiceId').value = s.id;
+      document.getElementById('serviceName').value = s.name;
+      document.getElementById('servicePrice').value = s.price;
+      document.getElementById('serviceDuration').value = s.duration;
+      document.getElementById('serviceDesc').value = s.desc || '';
+      document.getElementById('serviceFormTitle').textContent = '✏️ تعديل الخدمة';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteService = async function(id) {
+      if (!confirm('متأكدة من حذف هذه الخدمة؟')) return;
+      state.services = state.services.filter(s => s.id !== id);
+      await saveConfig();
+    };
+
+    window.resetServiceForm = function() {
+      document.getElementById('serviceForm').reset();
+      document.getElementById('editServiceId').value = '';
+      document.getElementById('serviceFormTitle').textContent = '➕ إضافة خدمة جديدة';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    };
+
+    // ---------- Render Functions ----------
     function renderPublicServices() {
-      const services = getServices();
       const select = document.getElementById('serviceSelect');
       const list = document.getElementById('publicServicesList');
 
-      select.innerHTML = services.map(s =>
+      select.innerHTML = state.services.map(s =>
         `<option value="${s.id}">${s.name} - ${s.price} ج.م (${s.duration})</option>`
       ).join('');
 
-      list.innerHTML = services.map(s => `
+      list.innerHTML = state.services.map(s => `
         <div class="p-3.5 rounded-2xl bg-pink-50/70 border border-pink-100 flex justify-between items-start gap-2">
           <div>
             <h4 class="font-bold text-gray-800 text-sm">${s.name}</h4>
@@ -458,29 +607,27 @@
       `).join('');
     }
 
-    // ---------- Time Slots (Public: ONLY available, unbooked, unblocked, future slots appear) ----------
     function renderTimeSlots() {
       const dateInput = document.getElementById('bookingDate').value;
       const todayStr = getTodayString();
       const container = document.getElementById('timeSlotsContainer');
       const selectedInput = document.getElementById('selectedTime');
       const submitBtn = document.getElementById('submitBookingBtn');
-      const daysOff = getDaysOff();
-      const blockedMap = getDayBlockedHours();
-      const dayBlocked = blockedMap[dateInput] || [];
+      const dayBlocked = state.dayBlockedHours[dateInput] || [];
 
       selectedInput.value = '';
 
-      if (!dateInput || dateInput < todayStr || daysOff.includes(dateInput)) {
+      if (!dateInput || dateInput < todayStr || state.daysOff.includes(dateInput)) {
         container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">عفواً، هذا اليوم غير متاح للحجز. من فضلك اختاري يوماً آخر.</p>`;
         submitBtn.disabled = true;
         submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
         return;
       }
 
-      const activeSlots = getTimeSlots().filter(s => s.active);
-      const bookings = getBookings().filter(b => b.date === dateInput && b.status !== 'cancelled');
-      const bookedTimes = bookings.map(b => b.time);
+      const activeSlots = state.timeSlots.filter(s => s.active);
+      const bookedTimes = state.bookings
+        .filter(b => b.date === dateInput && b.status !== 'cancelled')
+        .map(b => b.time);
 
       const availableSlots = activeSlots.filter(slot =>
         !bookedTimes.includes(slot.label) &&
@@ -499,26 +646,13 @@
       submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
       container.innerHTML = availableSlots.map(slot =>
-        `<button type="button" onclick="selectTime('${slot.label}', this)" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`
+        `<button type="button" onclick="window.selectTime('${slot.label}', this)" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`
       ).join('');
     }
 
-    function selectTime(time, btn) {
-      document.getElementById('selectedTime').value = time;
-      document.getElementById('timeError').classList.add('hidden');
-      document.querySelectorAll('.slot-btn').forEach(b => {
-        b.classList.remove('bg-pink-500', 'text-white', 'border-pink-500');
-        b.classList.add('bg-white', 'text-pink-700', 'border-pink-200');
-      });
-      btn.classList.remove('bg-white', 'text-pink-700', 'border-pink-200');
-      btn.classList.add('bg-pink-500', 'text-white', 'border-pink-500');
-    }
-
-    // ---------- Admin Specific Day Control ----------
     function renderDayControl() {
       const selectedDay = document.getElementById('manageDayInput').value;
-      const daysOff = getDaysOff();
-      const isClosed = daysOff.includes(selectedDay);
+      const isClosed = state.daysOff.includes(selectedDay);
       const toggleBtn = document.getElementById('toggleFullDayBtn');
       const hoursContainer = document.getElementById('daySpecificHoursContainer');
       const grid = document.getElementById('dayHoursGrid');
@@ -534,14 +668,13 @@
       toggleBtn.className = 'bg-red-500 hover:bg-red-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm';
       hoursContainer.classList.remove('hidden');
 
-      const blockedMap = getDayBlockedHours();
-      const dayBlocked = blockedMap[selectedDay] || [];
-      const activeSlots = getTimeSlots().filter(s => s.active);
+      const dayBlocked = state.dayBlockedHours[selectedDay] || [];
+      const activeSlots = state.timeSlots.filter(s => s.active);
 
       grid.innerHTML = activeSlots.map(slot => {
         const isBlocked = dayBlocked.includes(slot.label);
         return `
-          <button type="button" onclick="toggleHourForDay('${selectedDay}', '${slot.label}')"
+          <button type="button" onclick="window.toggleHourForDay('${selectedDay}', '${slot.label}')"
             class="py-2 px-2 rounded-xl text-xs font-bold border transition ${isBlocked ? 'bg-gray-200 text-gray-500 border-gray-300 line-through' : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'}">
             ${slot.label} ${isBlocked ? '(مغلق)' : '(متاح)'}
           </button>
@@ -549,37 +682,9 @@
       }).join('');
     }
 
-    function toggleSelectedFullDay() {
-      const day = document.getElementById('manageDayInput').value;
-      if (!day) return;
-      let days = getDaysOff();
-      if (days.includes(day)) {
-        days = days.filter(d => d !== day);
-      } else {
-        days.push(day);
-      }
-      saveDaysOff(days);
-      renderDaysOff();
-      renderDayControl();
-      renderTimeSlots();
-    }
-
-    function toggleHourForDay(day, hourLabel) {
-      const map = getDayBlockedHours();
-      const list = map[day] || [];
-      if (list.includes(hourLabel)) {
-        map[day] = list.filter(h => h !== hourLabel);
-      } else {
-        map[day] = [...list, hourLabel];
-      }
-      saveDayBlockedHours(map);
-      renderDayControl();
-      renderTimeSlots();
-    }
-
     function renderDaysOff() {
       const todayStr = getTodayString();
-      const days = getDaysOff().filter(d => d >= todayStr).sort();
+      const days = [...state.daysOff].filter(d => d >= todayStr).sort();
       const container = document.getElementById('daysOffList');
       if (days.length === 0) {
         container.innerHTML = `<p class="text-xs text-gray-400">لا توجد أيام مغلقة حالياً.</p>`;
@@ -588,36 +693,26 @@
       container.innerHTML = days.map(day => `
         <div class="inline-flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold">
           <span>📅 ${day}</span>
-          <button onclick="removeDayOff('${day}')" class="bg-red-500 hover:bg-red-600 text-white px-2 py-0.5 rounded-lg text-[11px]">فتح</button>
+          <button onclick="window.removeDayOff('${day}')" class="bg-red-500 hover:bg-red-600 text-white px-2 py-0.5 rounded-lg text-[11px]">فتح</button>
         </div>
       `).join('');
     }
 
-    function removeDayOff(day) {
-      const days = getDaysOff().filter(d => d !== day);
-      saveDaysOff(days);
-      renderDaysOff();
-      renderDayControl();
-      renderTimeSlots();
-    }
-
-    // ---------- Admin Global Time Slots ----------
     function renderAdminTimes() {
-      const slots = getTimeSlots();
       const container = document.getElementById('adminTimesList');
-      if (slots.length === 0) {
+      if (state.timeSlots.length === 0) {
         container.innerHTML = `<p class="col-span-full text-center text-sm text-gray-400 py-4">لا توجد مواعيد مضافة.</p>`;
         return;
       }
 
-      container.innerHTML = slots.map((slot, index) => `
+      container.innerHTML = state.timeSlots.map((slot, index) => `
         <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${slot.active ? 'bg-pink-50/50 border-pink-100' : 'bg-gray-100 border-gray-200'}">
           <span class="font-bold text-sm ${slot.active ? 'text-gray-800' : 'text-gray-400 line-through'}">${slot.label}</span>
           <div class="flex gap-1.5">
-            <button onclick="toggleTimeSlot(${index})" class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${slot.active ? 'bg-yellow-500 hover:bg-yellow-600 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}">
+            <button onclick="window.toggleTimeSlot(${index})" class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${slot.active ? 'bg-yellow-500 hover:bg-yellow-600 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}">
               ${slot.active ? 'إيقاف' : 'تفعيل'}
             </button>
-            <button onclick="deleteTimeSlot(${index})" class="text-[11px] font-bold bg-red-500 hover:bg-red-600 text-white px-2.5 py-1 rounded-lg">
+            <button onclick="window.deleteTimeSlot(${index})" class="text-[11px] font-bold bg-red-500 hover:bg-red-600 text-white px-2.5 py-1 rounded-lg">
               حذف
             </button>
           </div>
@@ -625,96 +720,16 @@
       `).join('');
     }
 
-    document.getElementById('timeSlotForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const label = document.getElementById('newTimeLabel').value.trim();
-      if (!label) return;
-      const slots = getTimeSlots();
-      if (slots.some(s => s.label === label)) {
-        alert('الميعاد ده موجود بالفعل!');
-        return;
-      }
-      slots.push({ label, active: true });
-      saveTimeSlots(slots);
-      this.reset();
-      renderAdminTimes();
-      renderDayControl();
-      renderTimeSlots();
-    });
-
-    function toggleTimeSlot(index) {
-      const slots = getTimeSlots();
-      slots[index].active = !slots[index].active;
-      saveTimeSlots(slots);
-      renderAdminTimes();
-      renderDayControl();
-      renderTimeSlots();
-    }
-
-    function deleteTimeSlot(index) {
-      if (!confirm('متأكدة من حذف هذا الميعاد؟')) return;
-      const slots = getTimeSlots();
-      slots.splice(index, 1);
-      saveTimeSlots(slots);
-      renderAdminTimes();
-      renderDayControl();
-      renderTimeSlots();
-    }
-
-    // ---------- Submit Booking ----------
-    document.getElementById('bookingForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const time = document.getElementById('selectedTime').value;
-      if (!time) {
-        document.getElementById('timeError').classList.remove('hidden');
-        return;
-      }
-
-      const name = document.getElementById('clientName').value.trim();
-      const phone = document.getElementById('clientPhone').value.trim();
-      const serviceId = document.getElementById('serviceSelect').value;
-      const date = document.getElementById('bookingDate').value;
-      const service = getServices().find(s => s.id === serviceId);
-
-      const newBooking = {
-        id: Date.now().toString(),
-        name,
-        phone,
-        serviceName: service ? service.name : '',
-        price: service ? service.price : '',
-        date,
-        time,
-        status: 'pending'
-      };
-
-      const bookings = getBookings();
-      bookings.unshift(newBooking);
-      saveBookings(bookings);
-
-      const msg = `أهلاً Jojo Nails & Lashes! ✨\nأود تأكيد حجزي:\n• الاسم: ${name}\n• الخدمة: ${newBooking.serviceName} (${newBooking.price} ج.م)\n• اليوم: ${date}\n• الميعاد: ${time}\n• رقمي: ${phone}`;
-      const waUrl = `https://wa.me/${getSalonWhatsapp()}?text=${encodeURIComponent(msg)}`;
-
-      document.getElementById('successSummary').textContent = `${name} • ${newBooking.serviceName} يوم ${date} الساعة ${time}`;
-      document.getElementById('whatsappLink').href = waUrl;
-      document.getElementById('bookingSuccess').classList.remove('hidden');
-
-      this.reset();
-      document.getElementById('bookingDate').value = date;
-      renderTimeSlots();
-    });
-
-    // ---------- Admin Bookings & Auto WhatsApp Business Notification ----------
     function renderAdminBookings() {
-      const bookings = getBookings();
-      document.getElementById('bookingsCount').textContent = `${bookings.length} حجز`;
+      document.getElementById('bookingsCount').textContent = `${state.bookings.length} حجز`;
       const container = document.getElementById('bookingsList');
 
-      if (bookings.length === 0) {
+      if (state.bookings.length === 0) {
         container.innerHTML = `<p class="text-center text-sm text-gray-400 py-8">لا توجد حجوزات حتى الآن.</p>`;
         return;
       }
 
-      container.innerHTML = bookings.map(b => {
+      container.innerHTML = state.bookings.map(b => {
         const badge = b.status === 'confirmed'
           ? '<span class="text-xs font-bold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">مؤكد</span>'
           : b.status === 'cancelled'
@@ -732,10 +747,10 @@
               <p class="text-xs text-gray-600 mt-1">📅 ${b.date} • ⏰ ${b.time} • 📞 ${b.phone}</p>
             </div>
             <div class="flex gap-2">
-              <button onclick="updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
+              <button onclick="window.updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
                 تأكيد + واتساب
               </button>
-              <button onclick="updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">
+              <button onclick="window.updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">
                 إلغاء + واتساب
               </button>
             </div>
@@ -744,46 +759,9 @@
       }).join('');
     }
 
-    function updateBookingStatus(id, status) {
-      let targetBooking = null;
-      const bookings = getBookings().map(b => {
-        if (b.id === id) {
-          targetBooking = { ...b, status };
-          return targetBooking;
-        }
-        return b;
-      });
-      saveBookings(bookings);
-      renderAdminBookings();
-      renderTimeSlots();
-
-      if (targetBooking && targetBooking.phone) {
-        const waPhone = formatPhoneForWhatsapp(targetBooking.phone);
-        let msg = '';
-        if (status === 'confirmed') {
-          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمة: ${targetBooking.serviceName}\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}\nننتظرك بكل حب 💖`;
-        } else if (status === 'cancelled') {
-          msg = `أهلاً ${targetBooking.name}\nنعتذر منكِ، تم **إلغاء** حجزك في Jojo Nails & Lashes ليوم ${targetBooking.date} الساعة ${targetBooking.time} (${targetBooking.serviceName}).\nيمكنكِ اختيار موعد آخر في أي وقت عبر رابط الحجز 💕`;
-        }
-        if (msg) {
-          const encodedMsg = encodeURIComponent(msg);
-          const isAndroid = /Android/i.test(navigator.userAgent);
-          if (isAndroid) {
-            // فتح واتساب بيزنس مباشرة على أندرويد
-            window.location.href = `intent://send?phone=${waPhone}&text=${encodedMsg}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`;
-          } else {
-            // احتياطي للآيفون أو الكمبيوتر
-            window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
-          }
-        }
-      }
-    }
-
-    // ---------- Admin Services CRUD ----------
     function renderAdminServices() {
-      const services = getServices();
       const container = document.getElementById('adminServicesList');
-      container.innerHTML = services.map(s => `
+      container.innerHTML = state.services.map(s => `
         <div class="p-4 rounded-2xl bg-pink-50/50 border border-pink-100 flex flex-wrap justify-between items-center gap-3">
           <div>
             <h4 class="font-extrabold text-gray-800">${s.name}</h4>
@@ -791,14 +769,76 @@
           </div>
           <div class="flex items-center gap-2">
             <span class="font-extrabold text-pink-600 ml-2">${s.price} ج.م</span>
-            <button onclick="editService('${s.id}')" class="text-xs font-bold bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg">تعديل</button>
-            <button onclick="deleteService('${s.id}')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">حذف</button>
+            <button onclick="window.editService('${s.id}')" class="text-xs font-bold bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg">تعديل</button>
+            <button onclick="window.deleteService('${s.id}')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">حذف</button>
           </div>
         </div>
       `).join('');
     }
 
-    document.getElementById('serviceForm').addEventListener('submit', function(e) {
+    // ---------- Form Event Listeners ----------
+    document.getElementById('bookingForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const time = document.getElementById('selectedTime').value;
+      if (!time) {
+        document.getElementById('timeError').classList.remove('hidden');
+        return;
+      }
+
+      const name = document.getElementById('clientName').value.trim();
+      const phone = document.getElementById('clientPhone').value.trim();
+      const serviceId = document.getElementById('serviceSelect').value;
+      const date = document.getElementById('bookingDate').value;
+      const service = state.services.find(s => s.id === serviceId);
+
+      const submitBtn = document.getElementById('submitBookingBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'جاري تسجيل الحجز...';
+
+      try {
+        await addDoc(bookingsColRef, {
+          name,
+          phone,
+          serviceName: service ? service.name : '',
+          price: service ? service.price : '',
+          date,
+          time,
+          status: 'pending',
+          createdAt: Date.now()
+        });
+
+        const msg = `أهلاً Jojo Nails & Lashes! ✨\nأود تأكيد حجزي:\n• الاسم: ${name}\n• الخدمة: ${service ? service.name : ''} (${service ? service.price : ''} ج.م)\n• اليوم: ${date}\n• الميعاد: ${time}\n• رقمي: ${phone}`;
+        const waUrl = `https://wa.me/${state.salonWhatsapp}?text=${encodeURIComponent(msg)}`;
+
+        document.getElementById('successSummary').textContent = `${name} • ${service ? service.name : ''} يوم ${date} الساعة ${time}`;
+        document.getElementById('whatsappLink').href = waUrl;
+        document.getElementById('bookingSuccess').classList.remove('hidden');
+
+        this.reset();
+        document.getElementById('bookingDate').value = date;
+      } catch (err) {
+        alert('حدث خطأ أثناء تسجيل الحجز، تأكدي من اتصال الإنترنت وحاولي مرة أخرى.');
+        console.error(err);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'تأكيد الحجز الآن ✨';
+      }
+    });
+
+    document.getElementById('timeSlotForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const label = document.getElementById('newTimeLabel').value.trim();
+      if (!label) return;
+      if (state.timeSlots.some(s => s.label === label)) {
+        alert('الميعاد ده موجود بالفعل!');
+        return;
+      }
+      state.timeSlots.push({ label, active: true });
+      this.reset();
+      await saveConfig();
+    });
+
+    document.getElementById('serviceForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const editId = document.getElementById('editServiceId').value;
       const name = document.getElementById('serviceName').value.trim();
@@ -806,45 +846,14 @@
       const duration = document.getElementById('serviceDuration').value.trim();
       const desc = document.getElementById('serviceDesc').value.trim();
 
-      let services = getServices();
       if (editId) {
-        services = services.map(s => s.id === editId ? { ...s, name, price, duration, desc } : s);
+        state.services = state.services.map(s => s.id === editId ? { ...s, name, price, duration, desc } : s);
       } else {
-        services.push({ id: Date.now().toString(), name, price, duration, desc });
+        state.services.push({ id: Date.now().toString(), name, price, duration, desc });
       }
-      saveServices(services);
-      resetServiceForm();
-      renderAdminServices();
-      renderPublicServices();
+      window.resetServiceForm();
+      await saveConfig();
     });
-
-    function editService(id) {
-      const s = getServices().find(x => x.id === id);
-      if (!s) return;
-      document.getElementById('editServiceId').value = s.id;
-      document.getElementById('serviceName').value = s.name;
-      document.getElementById('servicePrice').value = s.price;
-      document.getElementById('serviceDuration').value = s.duration;
-      document.getElementById('serviceDesc').value = s.desc || '';
-      document.getElementById('serviceFormTitle').textContent = '✏️ تعديل الخدمة';
-      document.getElementById('cancelEditBtn').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function deleteService(id) {
-      if (!confirm('متأكدة من حذف هذه الخدمة؟')) return;
-      const services = getServices().filter(s => s.id !== id);
-      saveServices(services);
-      renderAdminServices();
-      renderPublicServices();
-    }
-
-    function resetServiceForm() {
-      document.getElementById('serviceForm').reset();
-      document.getElementById('editServiceId').value = '';
-      document.getElementById('serviceFormTitle').textContent = '➕ إضافة خدمة جديدة';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
-    }
 
     // ---------- Init ----------
     const today = getTodayString();
@@ -857,11 +866,8 @@
 
     if (isAdmin) {
       document.getElementById('adminNav').classList.remove('hidden');
-      switchTab('admin');
+      window.switchTab('admin');
     }
-
-    renderPublicServices();
-    renderTimeSlots();
   </script>
 </body>
 </html>
