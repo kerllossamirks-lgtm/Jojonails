@@ -321,7 +321,6 @@
       if (dateStr < todayStr) return true;
       if (dateStr > todayStr) return false;
 
-      // Parse time like "02:00 PM" or "11:30 AM"
       const match = timeLabel.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
       if (!match) return false;
 
@@ -472,7 +471,6 @@
 
       selectedInput.value = '';
 
-      // If past date or closed full day -> block and hide slots
       if (!dateInput || dateInput < todayStr || daysOff.includes(dateInput)) {
         container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">عفواً، هذا اليوم غير متاح للحجز. من فضلك اختاري يوماً آخر.</p>`;
         submitBtn.disabled = true;
@@ -484,7 +482,6 @@
       const bookings = getBookings().filter(b => b.date === dateInput && b.status !== 'cancelled');
       const bookedTimes = bookings.map(b => b.time);
 
-      // Filter strictly to show ONLY available future slots
       const availableSlots = activeSlots.filter(slot =>
         !bookedTimes.includes(slot.label) &&
         !dayBlocked.includes(slot.label) &&
@@ -706,7 +703,7 @@
       renderTimeSlots();
     });
 
-    // ---------- Admin Bookings & Auto WhatsApp Notification ----------
+    // ---------- Admin Bookings & Auto WhatsApp Business Notification ----------
     function renderAdminBookings() {
       const bookings = getBookings();
       document.getElementById('bookingsCount').textContent = `${bookings.length} حجز`;
@@ -769,7 +766,15 @@
           msg = `أهلاً ${targetBooking.name}\nنعتذر منكِ، تم **إلغاء** حجزك في Jojo Nails & Lashes ليوم ${targetBooking.date} الساعة ${targetBooking.time} (${targetBooking.serviceName}).\nيمكنكِ اختيار موعد آخر في أي وقت عبر رابط الحجز 💕`;
         }
         if (msg) {
-          window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+          const encodedMsg = encodeURIComponent(msg);
+          const isAndroid = /Android/i.test(navigator.userAgent);
+          if (isAndroid) {
+            // فتح واتساب بيزنس مباشرة على أندرويد
+            window.location.href = `intent://send?phone=${waPhone}&text=${encodedMsg}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`;
+          } else {
+            // احتياطي للآيفون أو الكمبيوتر
+            window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+          }
         }
       }
     }
