@@ -99,8 +99,8 @@
               <div id="servicesCheckboxesContainer" class="space-y-2 max-h-60 overflow-y-auto pl-1">
                 <!-- Checkboxes injected by JS -->
               </div>
-              <div id="selectedTotalBox" class="mt-2 flex items-center justify-between bg-pink-50 border border-pink-200 rounded-xl px-4 py-2 text-sm font-bold text-pink-700">
-                <span>الإجمالي (<span id="selectedCount">0</span> خدمة):</span>
+              <div id="selectedTotalBox" class="mt-2 flex flex-wrap items-center justify-between gap-2 bg-pink-50 border border-pink-200 rounded-xl px-4 py-2 text-sm font-bold text-pink-700">
+                <span>الإجمالي (<span id="selectedCount">0</span> خدمة • <span id="selectedTotalDuration">0 دقيقة</span>):</span>
                 <span id="selectedTotalPrice">0 ج.م</span>
               </div>
               <p id="serviceError" class="text-xs text-red-500 mt-1 hidden">من فضلك اختاري خدمة واحدة على الأقل.</p>
@@ -199,8 +199,8 @@
                 class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
             </div>
             <div>
-              <label class="block text-sm font-bold text-gray-700 mb-1">المدة التقريبية</label>
-              <input type="text" id="serviceDuration" required placeholder="مثال: 60 دقيقة"
+              <label class="block text-sm font-bold text-gray-700 mb-1">المدة (بالدقائق)</label>
+              <input type="text" id="serviceDuration" required placeholder="مثال: 90 دقيقة أو 60 دقيقة"
                 class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
             </div>
             <div>
@@ -265,7 +265,7 @@
           <form id="timeSlotForm" class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-[180px]">
               <label class="block text-sm font-bold text-gray-700 mb-1">الميعاد</label>
-              <input type="text" id="newTimeLabel" required placeholder="مثال: 11:00 AM أو 11:30 PM"
+              <input type="text" id="newTimeLabel" required placeholder="مثال: 04:30 PM أو 11:00 AM"
                 class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
             </div>
             <button type="submit" class="btn-pink text-white font-bold px-6 py-2.5 rounded-xl">
@@ -334,15 +334,25 @@
 
     const DEFAULT_TIME_SLOTS = [
       { label: '12:00 PM', active: true },
+      { label: '12:30 PM', active: true },
       { label: '01:00 PM', active: true },
+      { label: '01:30 PM', active: true },
       { label: '02:00 PM', active: true },
+      { label: '02:30 PM', active: true },
       { label: '03:00 PM', active: true },
+      { label: '03:30 PM', active: true },
       { label: '04:00 PM', active: true },
+      { label: '04:30 PM', active: true },
       { label: '05:00 PM', active: true },
+      { label: '05:30 PM', active: true },
       { label: '06:00 PM', active: true },
+      { label: '06:30 PM', active: true },
       { label: '07:00 PM', active: true },
+      { label: '07:30 PM', active: true },
       { label: '08:00 PM', active: true },
+      { label: '08:30 PM', active: true },
       { label: '09:00 PM', active: true },
+      { label: '09:30 PM', active: true },
       { label: '10:00 PM', active: true }
     ];
 
@@ -396,7 +406,7 @@
       console.error("Firestore bookings error:", error);
     });
 
-    // ---------- Helpers ----------
+    // ---------- Time & Duration Helpers ----------
     function getTodayString() {
       const now = new Date();
       const y = now.getFullYear();
@@ -405,26 +415,65 @@
       return `${y}-${m}-${d}`;
     }
 
+    function parseTimeToMinutes(timeLabel) {
+      const match = (timeLabel || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!match) return null;
+      let hours = parseInt(match[1], 10);
+      const minutes = parseInt(match[2], 10);
+      const period = match[3].toUpperCase();
+      if (period === 'PM' && hours !== 12) hours += 12;
+      if (period === 'AM' && hours === 12) hours = 0;
+      return hours * 60 + minutes;
+    }
+
+    function formatMinutesToTime(totalMinutes) {
+      let hours = Math.floor(totalMinutes / 60) % 24;
+      const minutes = totalMinutes % 60;
+      const period = hours >= 12 ? 'PM' : 'AM';
+      let displayHour = hours % 12;
+      if (displayHour === 0) displayHour = 12;
+      return `${String(displayHour).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${period}`;
+    }
+
+    function parseDurationToMinutes(durationStr) {
+      if (typeof durationStr === 'number' && !isNaN(durationStr)) return durationStr;
+      const s = String(durationStr || '').trim().toLowerCase();
+
+      const numMatch = s.match(/(\d+(?:\.\d+)?)/);
+      if (numMatch) {
+        const val = parseFloat(numMatch[1]);
+        if (s.includes('ساع') || s.includes('hour') || s.includes('hr')) {
+          let total = val * 60;
+          if (s.includes('ونصف') || s.includes('ونص')) total += 30;
+          return Math.round(total);
+        }
+        return Math.round(val);
+      }
+
+      if (s.includes('ساعتين')) return 120;
+      if (s.includes('ساعة ونصف') || s.includes('ساعة ونص')) return 90;
+      if (s.includes('ساعة')) return 60;
+      if (s.includes('نصف') || s.includes('نص')) return 30;
+      return 60;
+    }
+
+    function getSelectedTotalDuration() {
+      const checked = Array.from(document.querySelectorAll('.service-checkbox:checked'));
+      if (checked.length === 0) return 0;
+      return checked.reduce((sum, cb) => sum + parseDurationToMinutes(cb.dataset.duration), 0);
+    }
+
     function isTimeSlotPassed(dateStr, timeLabel) {
       const todayStr = getTodayString();
       if (dateStr < todayStr) return true;
       if (dateStr > todayStr) return false;
 
-      const match = timeLabel.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-      if (!match) return false;
-
-      let hours = parseInt(match[1], 10);
-      const minutes = parseInt(match[2], 10);
-      const period = match[3].toUpperCase();
-
-      if (period === 'PM' && hours !== 12) hours += 12;
-      if (period === 'AM' && hours === 12) hours = 0;
+      const slotMin = parseTimeToMinutes(timeLabel);
+      if (slotMin === null) return false;
 
       const now = new Date();
-      const slotDate = new Date();
-      slotDate.setHours(hours, minutes, 0, 0);
-
-      return slotDate <= now;
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      return slotMin <= nowMin;
     }
 
     function formatPhoneForWhatsapp(phone) {
@@ -488,15 +537,19 @@
 
     window.updateSelectedServicesTotal = function() {
       const checked = Array.from(document.querySelectorAll('.service-checkbox:checked'));
-      let total = 0;
+      let totalPrice = 0;
+      let totalDuration = 0;
       checked.forEach(cb => {
-        total += Number(cb.dataset.price || 0);
+        totalPrice += Number(cb.dataset.price || 0);
+        totalDuration += parseDurationToMinutes(cb.dataset.duration);
       });
       document.getElementById('selectedCount').textContent = checked.length;
-      document.getElementById('selectedTotalPrice').textContent = `${total} ج.م`;
+      document.getElementById('selectedTotalDuration').textContent = `${totalDuration} دقيقة`;
+      document.getElementById('selectedTotalPrice').textContent = `${totalPrice} ج.م`;
       if (checked.length > 0) {
         document.getElementById('serviceError').classList.add('hidden');
       }
+      renderTimeSlots();
     };
 
     window.selectTime = function(time, btn) {
@@ -557,7 +610,7 @@
         const waPhone = formatPhoneForWhatsapp(targetBooking.phone);
         let msg = '';
         if (status === 'confirmed') {
-          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمات: ${targetBooking.serviceName}\n• الإجمالي: ${targetBooking.price} ج.م\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}\nننتظرك بكل حب 💖`;
+          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمات: ${targetBooking.serviceName}\n• الإجمالي: ${targetBooking.price} ج.م\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}${targetBooking.endTime ? ' حتى ' + targetBooking.endTime : ''}\nننتظرك بكل حب 💖`;
         } else if (status === 'cancelled') {
           msg = `أهلاً ${targetBooking.name}\nنعتذر منكِ، تم **إلغاء** حجزك في Jojo Nails & Lashes ليوم ${targetBooking.date} الساعة ${targetBooking.time} (${targetBooking.serviceName}).\nيمكنكِ اختيار موعد آخر في أي وقت عبر رابط الحجز 💕`;
         }
@@ -614,7 +667,6 @@
       const checkContainer = document.getElementById('servicesCheckboxesContainer');
       const list = document.getElementById('publicServicesList');
 
-      // Keep currently checked IDs if re-rendering
       const currentlyChecked = Array.from(document.querySelectorAll('.service-checkbox:checked')).map(cb => cb.value);
 
       checkContainer.innerHTML = state.services.map(s => {
@@ -622,7 +674,7 @@
         return `
           <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-pink-200 bg-white hover:bg-pink-50 cursor-pointer transition">
             <div class="flex items-center gap-3">
-              <input type="checkbox" value="${s.id}" data-name="${s.name}" data-price="${s.price}" ${isChecked}
+              <input type="checkbox" value="${s.id}" data-name="${s.name}" data-price="${s.price}" data-duration="${s.duration}" ${isChecked}
                 onchange="window.updateSelectedServicesTotal()"
                 class="service-checkbox w-4 h-4 accent-pink-600 rounded" />
               <div>
@@ -635,7 +687,16 @@
         `;
       }).join('');
 
-      window.updateSelectedServicesTotal();
+      const checkedNow = Array.from(document.querySelectorAll('.service-checkbox:checked'));
+      let totalPrice = 0;
+      let totalDuration = 0;
+      checkedNow.forEach(cb => {
+        totalPrice += Number(cb.dataset.price || 0);
+        totalDuration += parseDurationToMinutes(cb.dataset.duration);
+      });
+      document.getElementById('selectedCount').textContent = checkedNow.length;
+      document.getElementById('selectedTotalDuration').textContent = `${totalDuration} دقيقة`;
+      document.getElementById('selectedTotalPrice').textContent = `${totalPrice} ج.م`;
 
       list.innerHTML = state.services.map(s => `
         <div class="p-3.5 rounded-2xl bg-pink-50/70 border border-pink-100 flex justify-between items-start gap-2">
@@ -668,19 +729,60 @@
         return;
       }
 
-      const activeSlots = state.timeSlots.filter(s => s.active);
-      const bookedTimes = state.bookings
+      // 1. جمع الفترات المحجوزة [بداية, نهاية] لهذا اليوم
+      const bookedIntervals = state.bookings
         .filter(b => b.date === dateInput && b.status !== 'cancelled')
-        .map(b => b.time);
+        .map(b => {
+          const start = parseTimeToMinutes(b.time);
+          const duration = b.durationMinutes ? Number(b.durationMinutes) : 60;
+          return start !== null ? { start, end: start + duration } : null;
+        })
+        .filter(Boolean);
 
-      const availableSlots = activeSlots.filter(slot =>
-        !bookedTimes.includes(slot.label) &&
-        !dayBlocked.includes(slot.label) &&
-        !isTimeSlotPassed(dateInput, slot.label)
-      );
+      // المدة المطلوبة للخدمات المختارة حالياً
+      const requestedDuration = getSelectedTotalDuration() || 30;
 
-      if (availableSlots.length === 0) {
-        container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-xl p-3">لا توجد مواعيد متاحة في هذا اليوم. من فضلك اختاري يوماً آخر.</p>`;
+      // ترتيب المواعيد العامة النشطة
+      const activeSlots = state.timeSlots
+        .filter(s => s.active)
+        .sort((a, b) => (parseTimeToMinutes(a.label) ?? 0) - (parseTimeToMinutes(b.label) ?? 0));
+
+      // 2. فلترة المواعيد المتاحة فعلياً (بدون تعارض + لم يمض وقتها + غير مغلقة)
+      const availableSlots = activeSlots.filter(slot => {
+        if (dayBlocked.includes(slot.label)) return false;
+        if (isTimeSlotPassed(dateInput, slot.label)) return false;
+
+        const slotStart = parseTimeToMinutes(slot.label);
+        if (slotStart === null) return false;
+        const slotEnd = slotStart + requestedDuration;
+
+        const overlapsExisting = bookedIntervals.some(interval =>
+          slotStart < interval.end && slotEnd > interval.start
+        );
+
+        return !overlapsExisting;
+      });
+
+      // 3. إخفاء أنصاف الساعات (:30) إلا إذا كانت إحدى الفترتين (الساعة قبلها أو بعدها) غير متاحة
+      const smartSlots = availableSlots.filter(slot => {
+        const slotMin = parseTimeToMinutes(slot.label);
+        if (slotMin === null) return false;
+
+        // الساعات الكاملة (مثل 03:00 PM) تظهر دائماً إذا كانت متاحة
+        if (slotMin % 60 === 0) return true;
+
+        // أنصاف الساعات (مثل 04:30 PM):
+        const prevFullHour = slotMin - (slotMin % 60);
+        const nextFullHour = prevFullHour + 60;
+        const hasPrevFull = availableSlots.some(s => parseTimeToMinutes(s.label) === prevFullHour);
+        const hasNextFull = availableSlots.some(s => parseTimeToMinutes(s.label) === nextFullHour);
+
+        // لا تظهر نصف الساعة إلا إذا كانت الفترتان ليستا متاحتين وراء بعضهما
+        return !(hasPrevFull && hasNextFull);
+      });
+
+      if (smartSlots.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-center text-sm font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-xl p-3">لا توجد مواعيد متاحة تتسع لمدة خدماتك في هذا اليوم. من فضلك اختاري يوماً آخر.</p>`;
         submitBtn.disabled = true;
         submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
         return;
@@ -689,7 +791,7 @@
       submitBtn.disabled = false;
       submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
-      container.innerHTML = availableSlots.map(slot =>
+      container.innerHTML = smartSlots.map(slot =>
         `<button type="button" onclick="window.selectTime('${slot.label}', this)" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`
       ).join('');
     }
@@ -713,7 +815,9 @@
       hoursContainer.classList.remove('hidden');
 
       const dayBlocked = state.dayBlockedHours[selectedDay] || [];
-      const activeSlots = state.timeSlots.filter(s => s.active);
+      const activeSlots = state.timeSlots
+        .filter(s => s.active)
+        .sort((a, b) => (parseTimeToMinutes(a.label) ?? 0) - (parseTimeToMinutes(b.label) ?? 0));
 
       grid.innerHTML = activeSlots.map(slot => {
         const isBlocked = dayBlocked.includes(slot.label);
@@ -784,6 +888,8 @@
           ? `<button onclick="window.deleteBooking('${b.id}')" class="text-xs font-bold bg-gray-700 hover:bg-black text-white px-3 py-1.5 rounded-lg">حذف نهائي</button>`
           : '';
 
+        const timeRange = b.endTime ? `${b.time} - ${b.endTime}` : b.time;
+
         return `
           <div class="p-4 rounded-2xl bg-pink-50/50 border border-pink-100 flex flex-wrap justify-between items-center gap-3">
             <div>
@@ -792,7 +898,7 @@
                 ${badge}
               </div>
               <p class="text-sm text-pink-700 font-semibold">${b.serviceName} (${b.price} ج.م)</p>
-              <p class="text-xs text-gray-600 mt-1">📅 ${b.date} • ⏰ ${b.time} • 📞 ${b.phone}</p>
+              <p class="text-xs text-gray-600 mt-1">📅 ${b.date} • ⏰ ${timeRange} • 📞 ${b.phone}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="window.updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
@@ -847,6 +953,10 @@
 
       const selectedNames = checkedBoxes.map(cb => cb.dataset.name).join(' + ');
       const totalPrice = checkedBoxes.reduce((sum, cb) => sum + Number(cb.dataset.price || 0), 0);
+      const totalDuration = checkedBoxes.reduce((sum, cb) => sum + parseDurationToMinutes(cb.dataset.duration), 0);
+
+      const startMin = parseTimeToMinutes(time);
+      const endTime = startMin !== null ? formatMinutesToTime(startMin + totalDuration) : '';
 
       const submitBtn = document.getElementById('submitBookingBtn');
       submitBtn.disabled = true;
@@ -858,16 +968,18 @@
           phone,
           serviceName: selectedNames,
           price: totalPrice,
+          durationMinutes: totalDuration,
           date,
           time,
+          endTime,
           status: 'pending',
           createdAt: Date.now()
         });
 
-        const msg = `أهلاً Jojo Nails & Lashes! ✨\nأود تأكيد حجزي:\n• الاسم: ${name}\n• الخدمات: ${selectedNames}\n• الإجمالي: ${totalPrice} ج.م\n• اليوم: ${date}\n• الميعاد: ${time}\n• رقمي: ${phone}`;
+        const msg = `أهلاً Jojo Nails & Lashes! ✨\nأود تأكيد حجزي:\n• الاسم: ${name}\n• الخدمات: ${selectedNames}\n• المدة الإجمالية: ${totalDuration} دقيقة\n• الإجمالي: ${totalPrice} ج.م\n• اليوم: ${date}\n• الميعاد: من ${time} إلى ${endTime}\n• رقمي: ${phone}`;
         const waUrl = `https://wa.me/${state.salonWhatsapp}?text=${encodeURIComponent(msg)}`;
 
-        document.getElementById('successSummary').textContent = `${name} • ${selectedNames} (${totalPrice} ج.م) يوم ${date} الساعة ${time}`;
+        document.getElementById('successSummary').textContent = `${name} • ${selectedNames} (${totalPrice} ج.م) يوم ${date} من ${time} إلى ${endTime}`;
         document.getElementById('whatsappLink').href = waUrl;
         document.getElementById('bookingSuccess').classList.remove('hidden');
 
