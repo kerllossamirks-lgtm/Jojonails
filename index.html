@@ -70,7 +70,7 @@
           دللي نفسك في <span class="text-pink-600">Jojo Nails & Lashes</span>
         </h2>
         <p class="text-sm text-gray-500 max-w-xl mx-auto">
-          اختاري الخدمة واليوم والميعاد المناسب ليكي، وهنأكد معاكي فوراً عبر واتساب.
+          اختاري خدمة أو أكثر واليوم والميعاد المناسب ليكي، وهنأكد معاكي فوراً عبر واتساب.
         </p>
       </div>
 
@@ -95,10 +95,15 @@
             </div>
 
             <div>
-              <label class="block text-sm font-bold text-gray-700 mb-1">اختاري الخدمة</label>
-              <select id="serviceSelect" required
-                class="w-full px-4 py-2.5 rounded-xl border border-pink-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400">
-              </select>
+              <label class="block text-sm font-bold text-gray-700 mb-2">اختاري الخدمات المطلوبة (يمكنك اختيار أكثر من خدمة)</label>
+              <div id="servicesCheckboxesContainer" class="space-y-2 max-h-60 overflow-y-auto pl-1">
+                <!-- Checkboxes injected by JS -->
+              </div>
+              <div id="selectedTotalBox" class="mt-2 flex items-center justify-between bg-pink-50 border border-pink-200 rounded-xl px-4 py-2 text-sm font-bold text-pink-700">
+                <span>الإجمالي (<span id="selectedCount">0</span> خدمة):</span>
+                <span id="selectedTotalPrice">0 ج.م</span>
+              </div>
+              <p id="serviceError" class="text-xs text-red-500 mt-1 hidden">من فضلك اختاري خدمة واحدة على الأقل.</p>
             </div>
 
             <div>
@@ -293,6 +298,7 @@
       collection,
       addDoc,
       updateDoc,
+      deleteDoc,
       query,
       orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -340,7 +346,7 @@
       { label: '10:00 PM', active: true }
     ];
 
-    // ---------- In-Memory Live State (Synced with Firebase) ----------
+    // ---------- In-Memory Live State ----------
     let state = {
       services: [...DEFAULT_SERVICES],
       timeSlots: [...DEFAULT_TIME_SLOTS],
@@ -353,7 +359,6 @@
     const syncBanner = document.getElementById('syncStatus');
     syncBanner.classList.remove('hidden');
 
-    // Save Settings to Firestore
     async function saveConfig() {
       await setDoc(configDocRef, {
         services: state.services,
@@ -364,7 +369,6 @@
       });
     }
 
-    // Real-time Listener: Settings (Services, Times, Days Off, Blocked Hours, WhatsApp)
     onSnapshot(configDocRef, (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
@@ -374,7 +378,6 @@
         state.dayBlockedHours = data.dayBlockedHours || {};
         state.salonWhatsapp = data.salonWhatsapp || '201000000000';
       } else {
-        // First time: seed default config in Firestore
         saveConfig().catch(err => console.error('Init config error:', err));
       }
       syncBanner.classList.add('hidden');
@@ -384,7 +387,6 @@
       syncBanner.textContent = "تعذر الاتصال بقاعدة البيانات. تأكدي من تفعيل Firestore في Test Mode.";
     });
 
-    // Real-time Listener: Bookings
     const bookingsQuery = query(bookingsColRef, orderBy("createdAt", "desc"));
     onSnapshot(bookingsQuery, (snapshot) => {
       state.bookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -484,6 +486,19 @@
       document.getElementById('subTabTimes').className = sub === 'times' ? activeClass : inactiveClass;
     };
 
+    window.updateSelectedServicesTotal = function() {
+      const checked = Array.from(document.querySelectorAll('.service-checkbox:checked'));
+      let total = 0;
+      checked.forEach(cb => {
+        total += Number(cb.dataset.price || 0);
+      });
+      document.getElementById('selectedCount').textContent = checked.length;
+      document.getElementById('selectedTotalPrice').textContent = `${total} ج.م`;
+      if (checked.length > 0) {
+        document.getElementById('serviceError').classList.add('hidden');
+      }
+    };
+
     window.selectTime = function(time, btn) {
       document.getElementById('selectedTime').value = time;
       document.getElementById('timeError').classList.add('hidden');
@@ -542,7 +557,7 @@
         const waPhone = formatPhoneForWhatsapp(targetBooking.phone);
         let msg = '';
         if (status === 'confirmed') {
-          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمة: ${targetBooking.serviceName}\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}\nننتظرك بكل حب 💖`;
+          msg = `أهلاً ${targetBooking.name} ✨\nتم **تأكيد** حجزك في Jojo Nails & Lashes بنجاح!\n• الخدمات: ${targetBooking.serviceName}\n• الإجمالي: ${targetBooking.price} ج.م\n• اليوم: ${targetBooking.date}\n• الميعاد: ${targetBooking.time}\nننتظرك بكل حب 💖`;
         } else if (status === 'cancelled') {
           msg = `أهلاً ${targetBooking.name}\nنعتذر منكِ، تم **إلغاء** حجزك في Jojo Nails & Lashes ليوم ${targetBooking.date} الساعة ${targetBooking.time} (${targetBooking.serviceName}).\nيمكنكِ اختيار موعد آخر في أي وقت عبر رابط الحجز 💕`;
         }
@@ -555,6 +570,16 @@
             window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
           }
         }
+      }
+    };
+
+    window.deleteBooking = async function(id) {
+      if (!confirm('هل أنت متأكد من حذف هذا الحجز نهائياً؟')) return;
+      try {
+        await deleteDoc(doc(db, "bookings", id));
+      } catch (err) {
+        alert('حدث خطأ أثناء حذف الحجز.');
+        console.error(err);
       }
     };
 
@@ -586,12 +611,31 @@
 
     // ---------- Render Functions ----------
     function renderPublicServices() {
-      const select = document.getElementById('serviceSelect');
+      const checkContainer = document.getElementById('servicesCheckboxesContainer');
       const list = document.getElementById('publicServicesList');
 
-      select.innerHTML = state.services.map(s =>
-        `<option value="${s.id}">${s.name} - ${s.price} ج.م (${s.duration})</option>`
-      ).join('');
+      // Keep currently checked IDs if re-rendering
+      const currentlyChecked = Array.from(document.querySelectorAll('.service-checkbox:checked')).map(cb => cb.value);
+
+      checkContainer.innerHTML = state.services.map(s => {
+        const isChecked = currentlyChecked.includes(s.id) ? 'checked' : '';
+        return `
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-pink-200 bg-white hover:bg-pink-50 cursor-pointer transition">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" value="${s.id}" data-name="${s.name}" data-price="${s.price}" ${isChecked}
+                onchange="window.updateSelectedServicesTotal()"
+                class="service-checkbox w-4 h-4 accent-pink-600 rounded" />
+              <div>
+                <p class="font-bold text-sm text-gray-800">${s.name}</p>
+                <p class="text-[11px] text-gray-500">⏱ ${s.duration}</p>
+              </div>
+            </div>
+            <span class="font-extrabold text-sm text-pink-600 whitespace-nowrap">${s.price} ج.م</span>
+          </label>
+        `;
+      }).join('');
+
+      window.updateSelectedServicesTotal();
 
       list.innerHTML = state.services.map(s => `
         <div class="p-3.5 rounded-2xl bg-pink-50/70 border border-pink-100 flex justify-between items-start gap-2">
@@ -736,6 +780,10 @@
           ? '<span class="text-xs font-bold bg-red-100 text-red-700 px-2.5 py-1 rounded-full">ملغي</span>'
           : '<span class="text-xs font-bold bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-full">قيد الانتظار</span>';
 
+        const deleteBtnHtml = b.status === 'cancelled'
+          ? `<button onclick="window.deleteBooking('${b.id}')" class="text-xs font-bold bg-gray-700 hover:bg-black text-white px-3 py-1.5 rounded-lg">حذف نهائي</button>`
+          : '';
+
         return `
           <div class="p-4 rounded-2xl bg-pink-50/50 border border-pink-100 flex flex-wrap justify-between items-center gap-3">
             <div>
@@ -746,13 +794,14 @@
               <p class="text-sm text-pink-700 font-semibold">${b.serviceName} (${b.price} ج.م)</p>
               <p class="text-xs text-gray-600 mt-1">📅 ${b.date} • ⏰ ${b.time} • 📞 ${b.phone}</p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button onclick="window.updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
                 تأكيد + واتساب
               </button>
               <button onclick="window.updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">
                 إلغاء + واتساب
               </button>
+              ${deleteBtnHtml}
             </div>
           </div>
         `;
@@ -779,6 +828,13 @@
     // ---------- Form Event Listeners ----------
     document.getElementById('bookingForm').addEventListener('submit', async function(e) {
       e.preventDefault();
+
+      const checkedBoxes = Array.from(document.querySelectorAll('.service-checkbox:checked'));
+      if (checkedBoxes.length === 0) {
+        document.getElementById('serviceError').classList.remove('hidden');
+        return;
+      }
+
       const time = document.getElementById('selectedTime').value;
       if (!time) {
         document.getElementById('timeError').classList.remove('hidden');
@@ -787,9 +843,10 @@
 
       const name = document.getElementById('clientName').value.trim();
       const phone = document.getElementById('clientPhone').value.trim();
-      const serviceId = document.getElementById('serviceSelect').value;
       const date = document.getElementById('bookingDate').value;
-      const service = state.services.find(s => s.id === serviceId);
+
+      const selectedNames = checkedBoxes.map(cb => cb.dataset.name).join(' + ');
+      const totalPrice = checkedBoxes.reduce((sum, cb) => sum + Number(cb.dataset.price || 0), 0);
 
       const submitBtn = document.getElementById('submitBookingBtn');
       submitBtn.disabled = true;
@@ -799,23 +856,24 @@
         await addDoc(bookingsColRef, {
           name,
           phone,
-          serviceName: service ? service.name : '',
-          price: service ? service.price : '',
+          serviceName: selectedNames,
+          price: totalPrice,
           date,
           time,
           status: 'pending',
           createdAt: Date.now()
         });
 
-        const msg = `أهلاً Jojo Nails & Lashes! ✨\nأود تأكيد حجزي:\n• الاسم: ${name}\n• الخدمة: ${service ? service.name : ''} (${service ? service.price : ''} ج.م)\n• اليوم: ${date}\n• الميعاد: ${time}\n• رقمي: ${phone}`;
+        const msg = `أهلاً Jojo Nails & Lashes! ✨\nأود تأكيد حجزي:\n• الاسم: ${name}\n• الخدمات: ${selectedNames}\n• الإجمالي: ${totalPrice} ج.م\n• اليوم: ${date}\n• الميعاد: ${time}\n• رقمي: ${phone}`;
         const waUrl = `https://wa.me/${state.salonWhatsapp}?text=${encodeURIComponent(msg)}`;
 
-        document.getElementById('successSummary').textContent = `${name} • ${service ? service.name : ''} يوم ${date} الساعة ${time}`;
+        document.getElementById('successSummary').textContent = `${name} • ${selectedNames} (${totalPrice} ج.م) يوم ${date} الساعة ${time}`;
         document.getElementById('whatsappLink').href = waUrl;
         document.getElementById('bookingSuccess').classList.remove('hidden');
 
         this.reset();
         document.getElementById('bookingDate').value = date;
+        window.updateSelectedServicesTotal();
       } catch (err) {
         alert('حدث خطأ أثناء تسجيل الحجز، تأكدي من اتصال الإنترنت وحاولي مرة أخرى.');
         console.error(err);
