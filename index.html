@@ -168,7 +168,7 @@
       </div>
 
       <!-- Daily WhatsApp Summary Button -->
-      <button onclick="window.sendTodaySummaryWhatsapp()"
+      <button onclick="window.sendDaySummaryWhatsapp(getTodayString())"
         class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-2xl shadow flex items-center justify-center gap-2 text-sm transition">
         <span>📲</span> إرسال ملخص مواعيد اليوم على واتساب
       </button>
@@ -200,7 +200,10 @@
 
         <!-- Quick Filter Buttons -->
         <div class="flex flex-wrap gap-2">
-          <button id="filterToday" onclick="window.setBookingFilter('today')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white shadow transition">
+          <button id="filterUpcoming" onclick="window.setBookingFilter('upcoming')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white shadow transition">
+            القادمة
+          </button>
+          <button id="filterToday" onclick="window.setBookingFilter('today')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition">
             اليوم
           </button>
           <button id="filterTomorrow" onclick="window.setBookingFilter('tomorrow')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition">
@@ -210,12 +213,12 @@
             قيد الانتظار
           </button>
           <button id="filterAll" onclick="window.setBookingFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition">
-            الكل
+            الكل (شامل السابق)
           </button>
         </div>
 
-        <div id="bookingsList" class="space-y-3">
-          <!-- Injected by JS -->
+        <div id="bookingsList" class="space-y-4">
+          <!-- Grouped by date injected by JS -->
         </div>
       </div>
 
@@ -402,7 +405,7 @@
       dayBlockedHours: {},
       salonWhatsapp: '201000000000',
       bookings: [],
-      bookingFilter: 'today'
+      bookingFilter: 'upcoming'
     };
 
     const syncBanner = document.getElementById('syncStatus');
@@ -448,7 +451,7 @@
       console.error("Firestore bookings error:", error);
     });
 
-    // ---------- Time & Duration Helpers ----------
+    // ---------- Time & Date Helpers ----------
     function getTodayString() {
       const now = new Date();
       const y = now.getFullYear();
@@ -456,6 +459,7 @@
       const d = String(now.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
+    window.getTodayString = getTodayString;
 
     function getTomorrowString() {
       const t = new Date();
@@ -464,6 +468,22 @@
       const m = String(t.getMonth() + 1).padStart(2, '0');
       const d = String(t.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function formatArabicDateLabel(dateStr) {
+      const todayStr = getTodayString();
+      const tomorrowStr = getTomorrowString();
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const formatted = dateObj.toLocaleDateString('ar-EG', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+
+      if (dateStr === todayStr) return `${formatted} • اليوم`;
+      if (dateStr === tomorrowStr) return `${formatted} • غداً`;
+      return `${formatted}`;
     }
 
     function parseTimeToMinutes(timeLabel) {
@@ -548,20 +568,20 @@
     }
 
     // ---------- Exposed Window Functions ----------
-    window.sendTodaySummaryWhatsapp = function() {
-      const todayStr = getTodayString();
-      const todayBookings = state.bookings
-        .filter(b => b.date === todayStr && b.status !== 'cancelled')
+    window.sendDaySummaryWhatsapp = function(dateStr) {
+      const dayBookings = state.bookings
+        .filter(b => b.date === dateStr && b.status !== 'cancelled')
         .sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
 
-      let msg = `📅 ملخص مواعيد اليوم (${todayStr})\nJojo Nails & Lashes ✨\n`;
+      const dayLabel = formatArabicDateLabel(dateStr);
+      let msg = `📅 ملخص مواعيد (${dayLabel})\nJojo Nails & Lashes ✨\n`;
       msg += `━━━━━━━━━━━━━━━\n`;
 
-      if (todayBookings.length === 0) {
-        msg += `لا توجد مواعيد مسجلة اليوم حتى الآن.\n`;
+      if (dayBookings.length === 0) {
+        msg += `لا توجد مواعيد مسجلة في هذا اليوم حتى الآن.\n`;
       } else {
         let totalRevenue = 0;
-        todayBookings.forEach((b, idx) => {
+        dayBookings.forEach((b, idx) => {
           totalRevenue += Number(b.price || 0);
           const statusLabel = b.status === 'confirmed' ? '✅ مؤكد' : '⏳ قيد الانتظار';
           const timeRange = b.endTime ? `${b.time} - ${b.endTime}` : b.time;
@@ -571,7 +591,7 @@
           msg += `   📞 ${b.phone}\n\n`;
         });
         msg += `━━━━━━━━━━━━━━━\n`;
-        msg += `إجمالي الحجوزات: ${todayBookings.length}\n`;
+        msg += `إجمالي الحجوزات: ${dayBookings.length}\n`;
         msg += `إجمالي الدخل المتوقع: ${totalRevenue} ج.م`;
       }
 
@@ -590,6 +610,7 @@
       const activeClass = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white shadow transition';
       const inactiveClass = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition';
 
+      document.getElementById('filterUpcoming').className = filter === 'upcoming' ? activeClass : inactiveClass;
       document.getElementById('filterToday').className = filter === 'today' ? activeClass : inactiveClass;
       document.getElementById('filterTomorrow').className = filter === 'tomorrow' ? activeClass : inactiveClass;
       document.getElementById('filterPending').className = filter === 'pending' ? activeClass : inactiveClass;
@@ -1020,14 +1041,19 @@
       document.getElementById('statPendingCount').textContent = pendingAll.length;
       document.getElementById('statTodayRevenue').textContent = `${todayRevenue} ج.م`;
 
+      // Update Pending button badge text
+      document.getElementById('filterPending').textContent = pendingAll.length > 0
+        ? `قيد الانتظار (${pendingAll.length})`
+        : 'قيد الانتظار';
+
       // Filter Bookings
       let filtered = [...state.bookings];
-      if (state.bookingFilter === 'today') {
-        filtered = filtered.filter(b => b.date === todayStr)
-          .sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
+      if (state.bookingFilter === 'upcoming') {
+        filtered = filtered.filter(b => b.date >= todayStr);
+      } else if (state.bookingFilter === 'today') {
+        filtered = filtered.filter(b => b.date === todayStr);
       } else if (state.bookingFilter === 'tomorrow') {
-        filtered = filtered.filter(b => b.date === tomorrowStr)
-          .sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
+        filtered = filtered.filter(b => b.date === tomorrowStr);
       } else if (state.bookingFilter === 'pending') {
         filtered = filtered.filter(b => b.status === 'pending');
       }
@@ -1036,7 +1062,9 @@
       const container = document.getElementById('bookingsList');
 
       if (filtered.length === 0) {
-        const emptyText = state.bookingFilter === 'today'
+        const emptyText = state.bookingFilter === 'upcoming'
+          ? 'لا توجد حجوزات قادمة حالياً.'
+          : state.bookingFilter === 'today'
           ? 'لا توجد حجوزات لليوم حتى الآن.'
           : state.bookingFilter === 'tomorrow'
           ? 'لا توجد حجوزات لغدٍ حتى الآن.'
@@ -1047,37 +1075,82 @@
         return;
       }
 
-      container.innerHTML = filtered.map(b => {
-        const badge = b.status === 'confirmed'
-          ? '<span class="text-xs font-bold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">مؤكد</span>'
-          : b.status === 'cancelled'
-          ? '<span class="text-xs font-bold bg-red-100 text-red-700 px-2.5 py-1 rounded-full">ملغي</span>'
-          : '<span class="text-xs font-bold bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-full">قيد الانتظار</span>';
+      // Group Bookings by Date
+      const grouped = {};
+      filtered.forEach(b => {
+        const key = b.date || 'بدون تاريخ';
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(b);
+      });
 
-        const deleteBtnHtml = b.status === 'cancelled'
-          ? `<button onclick="window.deleteBooking('${b.id}')" class="text-xs font-bold bg-gray-700 hover:bg-black text-white px-3 py-1.5 rounded-lg">حذف نهائي</button>`
+      const sortedDates = Object.keys(grouped).sort((a, b) => {
+        if (state.bookingFilter === 'all') return b.localeCompare(a); // Newest first when showing all/past
+        return a.localeCompare(b); // Earliest upcoming first
+      });
+
+      container.innerHTML = sortedDates.map(dateKey => {
+        const dayList = grouped[dateKey].sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
+        const activeCount = dayList.filter(b => b.status !== 'cancelled').length;
+        const isToday = dateKey === todayStr;
+        const isPast = dateKey < todayStr;
+
+        const headerStyle = isToday
+          ? 'bg-pink-600 text-white'
+          : isPast
+          ? 'bg-gray-200 text-gray-700'
+          : 'bg-pink-100 text-pink-800';
+
+        const waBtn = !isPast
+          ? `<button onclick="window.sendDaySummaryWhatsapp('${dateKey}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${isToday ? 'bg-white text-green-700 hover:bg-green-50' : 'bg-green-600 text-white hover:bg-green-700'} transition">📲 واتساب</button>`
           : '';
 
-        const timeRange = b.endTime ? `${b.time} - ${b.endTime}` : b.time;
+        const cardsHtml = dayList.map(b => {
+          const badge = b.status === 'confirmed'
+            ? '<span class="text-xs font-bold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">مؤكد</span>'
+            : b.status === 'cancelled'
+            ? '<span class="text-xs font-bold bg-red-100 text-red-700 px-2.5 py-1 rounded-full">ملغي</span>'
+            : '<span class="text-xs font-bold bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-full">قيد الانتظار</span>';
+
+          const deleteBtnHtml = b.status === 'cancelled'
+            ? `<button onclick="window.deleteBooking('${b.id}')" class="text-xs font-bold bg-gray-700 hover:bg-black text-white px-3 py-1.5 rounded-lg">حذف نهائي</button>`
+            : '';
+
+          const timeRange = b.endTime ? `${b.time} - ${b.endTime}` : b.time;
+
+          return `
+            <div class="p-4 rounded-2xl bg-pink-50/50 border border-pink-100 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="font-extrabold text-gray-800">${b.name}</span>
+                  ${badge}
+                </div>
+                <p class="text-sm text-pink-700 font-semibold">${b.serviceName} (${b.price} ج.م)</p>
+                <p class="text-xs text-gray-600 mt-1">⏰ ${timeRange} • 📞 ${b.phone}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="window.updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
+                  تأكيد + واتساب
+                </button>
+                <button onclick="window.updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">
+                  إلغاء + واتساب
+                </button>
+                ${deleteBtnHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
 
         return `
-          <div class="p-4 rounded-2xl bg-pink-50/50 border border-pink-100 flex flex-wrap justify-between items-center gap-3">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="font-extrabold text-gray-800">${b.name}</span>
-                ${badge}
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-2xl ${headerStyle}">
+              <div class="flex items-center gap-2 font-extrabold text-sm">
+                <span>📅 ${formatArabicDateLabel(dateKey)}</span>
+                <span class="text-xs opacity-90 font-semibold">(${activeCount} حجز)</span>
               </div>
-              <p class="text-sm text-pink-700 font-semibold">${b.serviceName} (${b.price} ج.م)</p>
-              <p class="text-xs text-gray-600 mt-1">📅 ${b.date} • ⏰ ${timeRange} • 📞 ${b.phone}</p>
+              ${waBtn}
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="window.updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
-                تأكيد + واتساب
-              </button>
-              <button onclick="window.updateBookingStatus('${b.id}', 'cancelled')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">
-                إلغاء + واتساب
-              </button>
-              ${deleteBtnHtml}
+            <div class="space-y-2.5">
+              ${cardsHtml}
             </div>
           </div>
         `;
