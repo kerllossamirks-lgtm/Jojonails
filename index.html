@@ -151,6 +151,28 @@
 
     <!-- ==================== ADMIN DASHBOARD SECTION ==================== -->
     <section id="sectionAdmin" class="hidden space-y-6">
+      <!-- Quick Stats Summary Cards -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="card rounded-2xl p-4 text-center">
+          <p class="text-xs font-bold text-gray-500 mb-1">مواعيد اليوم</p>
+          <p id="statTodayCount" class="text-2xl font-extrabold text-pink-600">0</p>
+        </div>
+        <div class="card rounded-2xl p-4 text-center">
+          <p class="text-xs font-bold text-gray-500 mb-1">قيد الانتظار</p>
+          <p id="statPendingCount" class="text-2xl font-extrabold text-amber-500">0</p>
+        </div>
+        <div class="card rounded-2xl p-4 text-center">
+          <p class="text-xs font-bold text-gray-500 mb-1">دخل اليوم</p>
+          <p id="statTodayRevenue" class="text-xl sm:text-2xl font-extrabold text-green-600">0 ج.م</p>
+        </div>
+      </div>
+
+      <!-- Daily WhatsApp Summary Button -->
+      <button onclick="window.sendTodaySummaryWhatsapp()"
+        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-2xl shadow flex items-center justify-center gap-2 text-sm transition">
+        <span>📲</span> إرسال ملخص مواعيد اليوم على واتساب
+      </button>
+
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
           <button id="subTabBookings" onclick="window.switchAdminSubTab('bookings')" class="px-4 py-2 rounded-xl text-sm font-bold bg-pink-600 text-white shadow">
@@ -170,10 +192,26 @@
       </div>
 
       <!-- Bookings Sub-tab -->
-      <div id="adminBookingsPanel" class="card rounded-3xl p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div id="adminBookingsPanel" class="card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-lg font-extrabold text-gray-800">قائمة الحجوزات</h3>
           <span id="bookingsCount" class="text-xs font-bold bg-pink-100 text-pink-700 px-3 py-1 rounded-full">0 حجز</span>
+        </div>
+
+        <!-- Quick Filter Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button id="filterToday" onclick="window.setBookingFilter('today')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white shadow transition">
+            اليوم
+          </button>
+          <button id="filterTomorrow" onclick="window.setBookingFilter('tomorrow')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition">
+            غداً
+          </button>
+          <button id="filterPending" onclick="window.setBookingFilter('pending')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition">
+            قيد الانتظار
+          </button>
+          <button id="filterAll" onclick="window.setBookingFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition">
+            الكل
+          </button>
         </div>
 
         <div id="bookingsList" class="space-y-3">
@@ -363,7 +401,8 @@
       daysOff: [],
       dayBlockedHours: {},
       salonWhatsapp: '201000000000',
-      bookings: []
+      bookings: [],
+      bookingFilter: 'today'
     };
 
     const syncBanner = document.getElementById('syncStatus');
@@ -415,6 +454,15 @@
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTomorrowString() {
+      const t = new Date();
+      t.setDate(t.getDate() + 1);
+      const y = t.getFullYear();
+      const m = String(t.getMonth() + 1).padStart(2, '0');
+      const d = String(t.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
 
@@ -500,6 +548,56 @@
     }
 
     // ---------- Exposed Window Functions ----------
+    window.sendTodaySummaryWhatsapp = function() {
+      const todayStr = getTodayString();
+      const todayBookings = state.bookings
+        .filter(b => b.date === todayStr && b.status !== 'cancelled')
+        .sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
+
+      let msg = `📅 ملخص مواعيد اليوم (${todayStr})\nJojo Nails & Lashes ✨\n`;
+      msg += `━━━━━━━━━━━━━━━\n`;
+
+      if (todayBookings.length === 0) {
+        msg += `لا توجد مواعيد مسجلة اليوم حتى الآن.\n`;
+      } else {
+        let totalRevenue = 0;
+        todayBookings.forEach((b, idx) => {
+          totalRevenue += Number(b.price || 0);
+          const statusLabel = b.status === 'confirmed' ? '✅ مؤكد' : '⏳ قيد الانتظار';
+          const timeRange = b.endTime ? `${b.time} - ${b.endTime}` : b.time;
+          msg += `${idx + 1}. ⏰ ${timeRange}\n`;
+          msg += `   👤 ${b.name} (${statusLabel})\n`;
+          msg += `   💅 ${b.serviceName} (${b.price} ج.م)\n`;
+          msg += `   📞 ${b.phone}\n\n`;
+        });
+        msg += `━━━━━━━━━━━━━━━\n`;
+        msg += `إجمالي الحجوزات: ${todayBookings.length}\n`;
+        msg += `إجمالي الدخل المتوقع: ${totalRevenue} ج.م`;
+      }
+
+      const waPhone = formatPhoneForWhatsapp(state.salonWhatsapp);
+      const encodedMsg = encodeURIComponent(msg);
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      if (isAndroid) {
+        window.location.href = `intent://send?phone=${waPhone}&text=${encodedMsg}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`;
+      } else {
+        window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+      }
+    };
+
+    window.setBookingFilter = function(filter) {
+      state.bookingFilter = filter;
+      const activeClass = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white shadow transition';
+      const inactiveClass = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 transition';
+
+      document.getElementById('filterToday').className = filter === 'today' ? activeClass : inactiveClass;
+      document.getElementById('filterTomorrow').className = filter === 'tomorrow' ? activeClass : inactiveClass;
+      document.getElementById('filterPending').className = filter === 'pending' ? activeClass : inactiveClass;
+      document.getElementById('filterAll').className = filter === 'all' ? activeClass : inactiveClass;
+
+      renderAdminBookings();
+    };
+
     window.openWhatsappSettings = async function() {
       const input = prompt('أدخلي رقم واتساب الصالون بكود الدولة (مثال: 201012345678):', state.salonWhatsapp);
       if (input && input.trim() !== '') {
@@ -910,15 +1008,46 @@
     }
 
     function renderAdminBookings() {
-      document.getElementById('bookingsCount').textContent = `${state.bookings.length} حجز`;
+      const todayStr = getTodayString();
+      const tomorrowStr = getTomorrowString();
+
+      // Update Quick Stats Cards
+      const todayActive = state.bookings.filter(b => b.date === todayStr && b.status !== 'cancelled');
+      const pendingAll = state.bookings.filter(b => b.status === 'pending');
+      const todayRevenue = todayActive.reduce((sum, b) => sum + Number(b.price || 0), 0);
+
+      document.getElementById('statTodayCount').textContent = todayActive.length;
+      document.getElementById('statPendingCount').textContent = pendingAll.length;
+      document.getElementById('statTodayRevenue').textContent = `${todayRevenue} ج.م`;
+
+      // Filter Bookings
+      let filtered = [...state.bookings];
+      if (state.bookingFilter === 'today') {
+        filtered = filtered.filter(b => b.date === todayStr)
+          .sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
+      } else if (state.bookingFilter === 'tomorrow') {
+        filtered = filtered.filter(b => b.date === tomorrowStr)
+          .sort((a, b) => (parseTimeToMinutes(a.time) ?? 0) - (parseTimeToMinutes(b.time) ?? 0));
+      } else if (state.bookingFilter === 'pending') {
+        filtered = filtered.filter(b => b.status === 'pending');
+      }
+
+      document.getElementById('bookingsCount').textContent = `${filtered.length} حجز`;
       const container = document.getElementById('bookingsList');
 
-      if (state.bookings.length === 0) {
-        container.innerHTML = `<p class="text-center text-sm text-gray-400 py-8">لا توجد حجوزات حتى الآن.</p>`;
+      if (filtered.length === 0) {
+        const emptyText = state.bookingFilter === 'today'
+          ? 'لا توجد حجوزات لليوم حتى الآن.'
+          : state.bookingFilter === 'tomorrow'
+          ? 'لا توجد حجوزات لغدٍ حتى الآن.'
+          : state.bookingFilter === 'pending'
+          ? 'لا توجد حجوزات قيد الانتظار.'
+          : 'لا توجد حجوزات حتى الآن.';
+        container.innerHTML = `<p class="text-center text-sm text-gray-400 py-8">${emptyText}</p>`;
         return;
       }
 
-      container.innerHTML = state.bookings.map(b => {
+      container.innerHTML = filtered.map(b => {
         const badge = b.status === 'confirmed'
           ? '<span class="text-xs font-bold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">مؤكد</span>'
           : b.status === 'cancelled'
