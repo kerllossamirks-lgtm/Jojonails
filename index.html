@@ -200,7 +200,7 @@
             </div>
             <div>
               <label class="block text-sm font-bold text-gray-700 mb-1">المدة (بالدقائق)</label>
-              <input type="text" id="serviceDuration" required placeholder="مثال: 90 دقيقة أو 60 دقيقة"
+              <input type="text" id="serviceDuration" required placeholder="مثال: 90 دقيقة أو 30 دقيقة"
                 class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
             </div>
             <div>
@@ -739,21 +739,41 @@
         })
         .filter(Boolean);
 
+      // أوقات انتهاء الحجوزات التي تقع في نصف ساعة (مثل 03:30 PM أو 04:30 PM أو 09:30 PM)
+      const halfHourEndTimes = new Set(
+        bookedIntervals
+          .filter(interval => interval.end % 60 !== 0)
+          .map(interval => interval.end)
+      );
+
       // المدة المطلوبة للخدمات المختارة حالياً
       const requestedDuration = getSelectedTotalDuration() || 30;
 
-      // ترتيب المواعيد العامة النشطة
-      const activeSlots = state.timeSlots
+      // 2. دمج المواعيد النشطة + أوقات انتهاء الحجوزات الكسر (لتظهر تلقائياً حتى لو لم تكن مضافة يدوياً)
+      const slotMap = new Map();
+      state.timeSlots
         .filter(s => s.active)
-        .sort((a, b) => (parseTimeToMinutes(a.label) ?? 0) - (parseTimeToMinutes(b.label) ?? 0));
+        .forEach(s => {
+          const min = parseTimeToMinutes(s.label);
+          if (min !== null) slotMap.set(min, s.label);
+        });
 
-      // 2. فلترة المواعيد المتاحة فعلياً (بدون تعارض + لم يمض وقتها + غير مغلقة)
+      halfHourEndTimes.forEach(endMin => {
+        if (!slotMap.has(endMin)) {
+          slotMap.set(endMin, formatMinutesToTime(endMin));
+        }
+      });
+
+      const activeSlots = Array.from(slotMap.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([min, label]) => ({ min, label }));
+
+      // 3. فلترة المواعيد المتاحة فعلياً (بدون تعارض + لم يمض وقتها + غير مغلقة)
       const availableSlots = activeSlots.filter(slot => {
         if (dayBlocked.includes(slot.label)) return false;
         if (isTimeSlotPassed(dateInput, slot.label)) return false;
 
-        const slotStart = parseTimeToMinutes(slot.label);
-        if (slotStart === null) return false;
+        const slotStart = slot.min;
         const slotEnd = slotStart + requestedDuration;
 
         const overlapsExisting = bookedIntervals.some(interval =>
@@ -763,21 +783,16 @@
         return !overlapsExisting;
       });
 
-      // 3. إخفاء أنصاف الساعات (:30) إلا إذا كانت إحدى الفترتين (الساعة قبلها أو بعدها) غير متاحة
+      // 4. إظهار الساعات الكاملة دائماً، وإظهار نصف الساعة لو هي نهاية حجز سابق أو الفترتان قبلها وبعدها غير متاحتين
       const smartSlots = availableSlots.filter(slot => {
-        const slotMin = parseTimeToMinutes(slot.label);
-        if (slotMin === null) return false;
+        if (slot.min % 60 === 0) return true;
+        if (halfHourEndTimes.has(slot.min)) return true;
 
-        // الساعات الكاملة (مثل 03:00 PM) تظهر دائماً إذا كانت متاحة
-        if (slotMin % 60 === 0) return true;
-
-        // أنصاف الساعات (مثل 04:30 PM):
-        const prevFullHour = slotMin - (slotMin % 60);
+        const prevFullHour = slot.min - (slot.min % 60);
         const nextFullHour = prevFullHour + 60;
-        const hasPrevFull = availableSlots.some(s => parseTimeToMinutes(s.label) === prevFullHour);
-        const hasNextFull = availableSlots.some(s => parseTimeToMinutes(s.label) === nextFullHour);
+        const hasPrevFull = availableSlots.some(s => s.min === prevFullHour);
+        const hasNextFull = availableSlots.some(s => s.min === nextFullHour);
 
-        // لا تظهر نصف الساعة إلا إذا كانت الفترتان ليستا متاحتين وراء بعضهما
         return !(hasPrevFull && hasNextFull);
       });
 
