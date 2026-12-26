@@ -101,7 +101,7 @@
               </div>
               <div id="selectedTotalBox" class="mt-2 flex flex-wrap items-center justify-between gap-2 bg-pink-50 border border-pink-200 rounded-xl px-4 py-2 text-sm font-bold text-pink-700">
                 <span>الإجمالي (<span id="selectedCount">0</span> خدمة • <span id="selectedTotalDuration">0 دقيقة</span>):</span>
-                <span id="selectedTotalPrice">0 ج.م</span>
+                <span id="selectedTotalPrice" class="whitespace-nowrap">0 ج.م</span>
               </div>
               <p id="serviceError" class="text-xs text-red-500 mt-1 hidden">من فضلك اختاري خدمة واحدة على الأقل.</p>
             </div>
@@ -923,7 +923,7 @@
       submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
       container.innerHTML = smartSlots.map(slot =>
-        `<button type="button" onclick="window.selectTime('${slot.label}', this)" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`
+        `<button type="button" onclick="window.selectTime('${slot.label}', this)" dir="ltr" class="slot-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-pink-700 border border-pink-200 hover:bg-pink-50 transition">${slot.label}</button>`
       ).join('');
     }
 
@@ -984,7 +984,7 @@
         return `
           <button type="button" onclick="window.toggleHourForDay('${selectedDay}', '${slot.label}')"
             class="py-2 px-2 rounded-xl text-xs font-bold border transition ${btnClass}">
-            ${slot.label} ${statusText}
+            <span dir="ltr">${slot.label}</span> ${statusText}
           </button>
         `;
       }).join('');
@@ -1015,7 +1015,7 @@
 
       container.innerHTML = state.timeSlots.map((slot, index) => `
         <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${slot.active ? 'bg-pink-50/50 border-pink-100' : 'bg-gray-100 border-gray-200'}">
-          <span class="font-bold text-sm ${slot.active ? 'text-gray-800' : 'text-gray-400 line-through'}">${slot.label}</span>
+          <span dir="ltr" class="font-bold text-sm ${slot.active ? 'text-gray-800' : 'text-gray-400 line-through'}">${slot.label}</span>
           <div class="flex gap-1.5">
             <button onclick="window.toggleTimeSlot(${index})" class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${slot.active ? 'bg-yellow-500 hover:bg-yellow-600 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}">
               ${slot.active ? 'إيقاف' : 'تفعيل'}
@@ -1084,8 +1084,8 @@
       });
 
       const sortedDates = Object.keys(grouped).sort((a, b) => {
-        if (state.bookingFilter === 'all') return b.localeCompare(a); // Newest first when showing all/past
-        return a.localeCompare(b); // Earliest upcoming first
+        if (state.bookingFilter === 'all') return b.localeCompare(a);
+        return a.localeCompare(b);
       });
 
       container.innerHTML = sortedDates.map(dateKey => {
@@ -1124,8 +1124,13 @@
                   <span class="font-extrabold text-gray-800">${b.name}</span>
                   ${badge}
                 </div>
-                <p class="text-sm text-pink-700 font-semibold">${b.serviceName} (${b.price} ج.م)</p>
-                <p class="text-xs text-gray-600 mt-1">⏰ ${timeRange} • 📞 ${b.phone}</p>
+                <p class="text-sm text-pink-700 font-semibold">
+                  ${b.serviceName} <span class="whitespace-nowrap">(${b.price} ج.م)</span>
+                </p>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 mt-1.5">
+                  <span class="inline-flex items-center gap-1">⏰ <span dir="ltr" class="font-bold">${timeRange}</span></span>
+                  <span class="inline-flex items-center gap-1">📞 <a href="tel:${b.phone}" dir="ltr" class="font-bold hover:text-pink-600">${b.phone}</a></span>
+                </div>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button onclick="window.updateBookingStatus('${b.id}', 'confirmed')" class="text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
@@ -1166,7 +1171,7 @@
             <p class="text-xs text-gray-500">${s.desc || 'بدون وصف'} • ⏱ ${s.duration}</p>
           </div>
           <div class="flex items-center gap-2">
-            <span class="font-extrabold text-pink-600 ml-2">${s.price} ج.م</span>
+            <span class="font-extrabold text-pink-600 ml-2 whitespace-nowrap">${s.price} ج.م</span>
             <button onclick="window.editService('${s.id}')" class="text-xs font-bold bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg">تعديل</button>
             <button onclick="window.deleteService('${s.id}')" class="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">حذف</button>
           </div>
